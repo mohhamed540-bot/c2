@@ -1,0 +1,11 @@
+{
+  "name": "Remix Remix Remix emix Remix Remix Remix bb Re66 658",
+  "description": "Impo66992",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

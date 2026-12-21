@@ -1,11 +1,26 @@
-<div align="center">
+# شات حسان برو (Hassan Pro Chat)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+منصة دردشة عربية صوتية وكتابية مباشرة مبنية باستخدام React + TypeScript + Express + Socket.IO، وتدعم الغرف المتعددة، المايكات الصوتية، البث المباشر، المحادثات الخاصة، الحائط والقصص، الألعاب الجماعية، ولوحة تحكم مستقلة للإدارة (`/admin.html`).
 
-  <h1>Built with AI Studio</h2>
+## التشغيل والتطوير محلياً
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+```bash
+bun install --frozen-lockfile
+bun run dev
+```
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+يعمل الخادم والواجهة معاً على المنفذ `3000` (أو قيمة `PORT` في البيئة). يمكن أيضاً استخدام `npm install && npm run dev` كبديل إذا لم يكن Bun مثبتاً، لكن المرجع الأساسي المعتمد لإصدارات الحزم هو `bun.lock`.
 
-</div>
+## أوامر البناء والفحص والاختبار
+
+- **بناء الإنتاج:** `bun run build` (أو `npm run build`)
+- **تشغيل الإنتاج:** `bun run start` (أو `npm start`)
+- **فحص الأنواع والأسلوب البرمجي:** `bun run lint`
+- **الاختبارات الآلية:** `bun run test`
+
+## متغيرات البيئة والنشر
+
+راجع ملف `.env.example` لقائمة متغيرات البيئة الأساسية المعتمدة (مثل `ADMIN_PASSWORD` و`SESSION_SECRET` و`CORS_ORIGINS` و`APP_URL` و`MONGODB_URI` و`REDIS_URL` ومفاتيح التخزين السحابي و`TURN_*` و`LOG_LEVEL`).
+
+- **الأمان:** لا تضع مفاتيح أو كلمات مرور TURN داخل متغيرات `VITE_*`؛ تُقرأ إعدادات TURN من الخادم فقط وتُقدَّم وقت التشغيل عبر `/api/ice-servers`.
+- **السجلات المنظمة:** يدعم الخادم متغيري `LOG_LEVEL` (`debug` / `info` / `warn` / `error` / `silent`) و`LOG_FORMAT` (`json` أو نصي).

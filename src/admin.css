@@ -1,0 +1,12 @@
+@import "tailwindcss/theme.css" reference;
+@import "tailwindcss/utilities.css" source(none);
+@custom-variant dark (&:where(.dark, .dark *));
+@source "../admin.html";
+@source "./admin.tsx";
+@source "./AdminApp.tsx";
+@source "./components/admin";
+@source "./components/AdminControlSuite.tsx";
+@source "./components/AdminQualityPanel.tsx";
+@source "./components/BotAdminPanel.tsx";
+@source "./components/InAppAdminOverlay.tsx";
+@source "./components/RoomStatsPieChart.tsx";
