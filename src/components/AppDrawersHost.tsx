@@ -10,7 +10,6 @@ import React, {
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   DRAWER_IDLE_PREFETCH_DELAY_MS,
-  DRAWER_SKELETON_DELAY_MS,
   isKeepAliveDrawer,
   shouldPrefetchDrawers,
   type KeepAliveDrawerKey
@@ -49,6 +48,7 @@ export type AppActiveDrawer = 'none' | 'rooms' | 'users' | 'wall' | 'pm' | 'sett
 
 export interface AppDrawersHostProps {
   activeDrawer: AppActiveDrawer;
+  isLightTheme?: boolean;
   onCloseDrawer: () => void;
   selectedPmUser: User | null;
   pmWindowMode: 'split' | 'full';
@@ -69,20 +69,10 @@ const FreezeWhenHidden = React.memo(
   (_prev, next) => !next.active
 );
 
-const DrawerLoadingSkeleton: React.FC<{ variant: Exclude<AppActiveDrawer, 'none'> }> = ({ variant }) => {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setVisible(true);
-    }, DRAWER_SKELETON_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  if (!visible) {
-    return null;
-  }
-
+const DrawerLoadingSkeleton: React.FC<{
+  variant: Exclude<AppActiveDrawer, 'none'>;
+  isLightTheme?: boolean;
+}> = ({ variant, isLightTheme = true }) => {
   const isProfile = variant === 'profile';
   const rowsCount = variant === 'wall' ? 3 : variant === 'settings' ? 5 : 6;
   const labels: Record<Exclude<AppActiveDrawer, 'none'>, string> = {
@@ -94,6 +84,16 @@ const DrawerLoadingSkeleton: React.FC<{ variant: Exclude<AppActiveDrawer, 'none'
     profile: 'جاري تحميل الملف الشخصي...'
   };
 
+  const surfaceCls = isLightTheme
+    ? 'border-slate-200 bg-white text-slate-700'
+    : 'border-slate-700/60 bg-slate-900 text-slate-200';
+  const dividerCls = isLightTheme ? 'border-slate-200/80' : 'border-slate-800';
+  const cardCls = isLightTheme
+    ? 'border-slate-200/70 bg-slate-50/90'
+    : 'border-slate-800 bg-slate-800/45';
+  const blockStrongCls = isLightTheme ? 'bg-slate-200/80' : 'bg-slate-700/75';
+  const blockSoftCls = isLightTheme ? 'bg-slate-100' : 'bg-slate-800';
+
   return (
     <div
       role="status"
@@ -101,40 +101,40 @@ const DrawerLoadingSkeleton: React.FC<{ variant: Exclude<AppActiveDrawer, 'none'
       aria-label={labels[variant]}
       className={
         isProfile
-          ? 'fixed inset-x-3 top-1/2 -translate-y-1/2 mx-auto max-w-sm rounded-2xl border border-slate-700/60 bg-slate-900/95 text-slate-200 shadow-2xl z-40 p-4 overflow-hidden'
-          : 'absolute top-0 right-0 bottom-0 w-[92vw] max-w-[420px] border-l border-slate-700/60 bg-slate-900/95 text-slate-200 shadow-2xl z-40 flex flex-col overflow-hidden'
+          ? `fixed inset-x-3 top-1/2 -translate-y-1/2 mx-auto max-w-sm rounded-2xl border ${surfaceCls} shadow-2xl z-40 p-4 overflow-hidden`
+          : `absolute top-0 right-0 bottom-0 w-[92vw] max-w-[420px] border-l ${surfaceCls} shadow-2xl z-40 flex flex-col overflow-hidden`
       }
     >
-      <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-700/60 shrink-0">
-        <div className="h-4 w-28 rounded bg-slate-700/80 animate-pulse" />
-        <div className="h-6 w-6 rounded-md bg-slate-700/70 animate-pulse" />
+      <div className={`flex items-center justify-between px-3 py-2.5 border-b ${dividerCls} shrink-0`}>
+        <div className={`h-4 w-28 rounded ${blockStrongCls}`} />
+        <div className={`h-6 w-6 rounded-md ${blockSoftCls}`} />
       </div>
       <div className="p-3 space-y-2.5 flex-1 overflow-hidden">
         {isProfile && (
           <div className="flex flex-col items-center gap-2 pb-2">
-            <div className="w-20 h-20 rounded-full bg-slate-700/80 animate-pulse" />
-            <div className="h-4 w-32 rounded bg-slate-700/75 animate-pulse" />
-            <div className="h-3 w-24 rounded bg-slate-800 animate-pulse" />
+            <div className={`w-20 h-20 rounded-full ${blockStrongCls}`} />
+            <div className={`h-4 w-32 rounded ${blockStrongCls}`} />
+            <div className={`h-3 w-24 rounded ${blockSoftCls}`} />
           </div>
         )}
         {variant === 'wall' && (
           <div className="flex items-center gap-2 pb-1 overflow-hidden">
             {Array.from({ length: 5 }).map((_, idx) => (
-              <div key={idx} className="w-9 h-9 rounded-full bg-slate-700/75 animate-pulse shrink-0" />
+              <div key={idx} className={`w-9 h-9 rounded-full ${blockStrongCls} shrink-0`} />
             ))}
           </div>
         )}
         {Array.from({ length: rowsCount }).map((_, idx) => (
-          <div key={idx} className="p-2.5 rounded-xl border border-slate-800 bg-slate-800/45 space-y-2">
+          <div key={idx} className={`p-2.5 rounded-xl border ${cardCls} space-y-2`}>
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-slate-700/75 animate-pulse shrink-0" />
+              <div className={`w-9 h-9 rounded-full ${blockStrongCls} shrink-0`} />
               <div className="flex-1 space-y-1.5">
-                <div className="h-3 w-28 rounded bg-slate-700/80 animate-pulse" />
-                <div className="h-2.5 w-44 max-w-full rounded bg-slate-800 animate-pulse" />
+                <div className={`h-3 w-28 rounded ${blockStrongCls}`} />
+                <div className={`h-2.5 w-44 max-w-full rounded ${blockSoftCls}`} />
               </div>
             </div>
             {variant === 'wall' && (
-              <div className="h-24 w-full rounded-lg bg-slate-800/80 animate-pulse" />
+              <div className={`h-24 w-full rounded-lg ${blockSoftCls}`} />
             )}
           </div>
         ))}
@@ -148,6 +148,7 @@ let drawerChunksPrefetched = false;
 
 export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function AppDrawersHost({
   activeDrawer,
+  isLightTheme = true,
   onCloseDrawer,
   selectedPmUser,
   pmWindowMode,
@@ -277,7 +278,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
       {mountRooms && (
         <div className={showRooms ? undefined : 'hidden'} aria-hidden={showRooms ? undefined : true}>
           <ModalErrorBoundary>
-            <Suspense fallback={<DrawerLoadingSkeleton variant="rooms" />}>
+            <Suspense fallback={<DrawerLoadingSkeleton variant="rooms" isLightTheme={isLightTheme} />}>
               <FreezeWhenHidden active={showRooms}>
                 {roomsProps ? <RoomsDrawerPanel {...roomsProps} /> : null}
               </FreezeWhenHidden>
@@ -289,7 +290,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
       {/* 2. USERS DRAWER (Keep-Alive after first open) */}
       {mountUsers && (
         <div className={showUsers ? undefined : 'hidden'} aria-hidden={showUsers ? undefined : true}>
-          <Suspense fallback={<DrawerLoadingSkeleton variant="users" />}>
+          <Suspense fallback={<DrawerLoadingSkeleton variant="users" isLightTheme={isLightTheme} />}>
             <FreezeWhenHidden active={showUsers}>
               {usersProps ? <MembersRosterDrawer {...usersProps} /> : null}
             </FreezeWhenHidden>
@@ -305,7 +306,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
           aria-hidden={showWall ? undefined : true}
         >
           <ModalErrorBoundary>
-            <Suspense fallback={<DrawerLoadingSkeleton variant="wall" />}>
+            <Suspense fallback={<DrawerLoadingSkeleton variant="wall" isLightTheme={isLightTheme} />}>
               <FreezeWhenHidden active={showWall}>
                 {wallProps ? <WallDrawerPanel {...wallProps} /> : null}
               </FreezeWhenHidden>
@@ -318,7 +319,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
       {mountPm && (
         <div className={showPm ? undefined : 'hidden'} aria-hidden={showPm ? undefined : true}>
           <ModalErrorBoundary>
-            <Suspense fallback={<DrawerLoadingSkeleton variant="pm" />}>
+            <Suspense fallback={<DrawerLoadingSkeleton variant="pm" isLightTheme={isLightTheme} />}>
               <FreezeWhenHidden active={showPm}>
                 {pmProps ? <PrivateChatDrawerPanel {...pmProps} /> : null}
               </FreezeWhenHidden>
@@ -330,7 +331,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
       {/* 6. SETTINGS DRAWER / الإعدادات (Keep-Alive after first open) */}
       {mountSettings && (
         <div className={showSettings ? undefined : 'hidden'} aria-hidden={showSettings ? undefined : true}>
-          <Suspense fallback={<DrawerLoadingSkeleton variant="settings" />}>
+          <Suspense fallback={<DrawerLoadingSkeleton variant="settings" isLightTheme={isLightTheme} />}>
             <FreezeWhenHidden active={showSettings}>
               {settingsProps ? <SettingsDrawer {...settingsProps} isOpen={showSettings} /> : null}
             </FreezeWhenHidden>
@@ -341,7 +342,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
       {/* 7. MEMBER PROFILE MODAL (Always fresh per target user; unmounted on close) */}
       {showProfile && profileProps && (
         <ModalErrorBoundary>
-          <Suspense fallback={<DrawerLoadingSkeleton variant="profile" />}>
+          <Suspense fallback={<DrawerLoadingSkeleton variant="profile" isLightTheme={isLightTheme} />}>
             <MemberProfileDrawer {...profileProps} />
           </Suspense>
         </ModalErrorBoundary>

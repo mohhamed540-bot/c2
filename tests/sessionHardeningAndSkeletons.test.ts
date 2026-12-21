@@ -321,7 +321,7 @@ test('forceDisconnectUserSessions invokes removeLiveKitParticipant safely and Ap
   assert.equal(drawersSrc.includes('fallback={null}'), false, 'AppDrawersHost must not have fallback={null}');
   for (const variant of ['rooms', 'users', 'wall', 'pm', 'settings', 'profile']) {
     assert.ok(
-      drawersSrc.includes(`<DrawerLoadingSkeleton variant="${variant}" />`),
+      drawersSrc.includes(`<DrawerLoadingSkeleton variant="${variant}" isLightTheme={isLightTheme} />`),
       `Missing DrawerLoadingSkeleton for ${variant}`
     );
   }

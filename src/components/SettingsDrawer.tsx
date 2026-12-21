@@ -355,7 +355,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   return (
     <div
       ref={rootRef}
-      className={`absolute inset-y-0 right-0 h-full w-[86%] max-w-md ${curTheme.drawerBg} ${drawerTextClass} z-40 shadow-2xl border-l ${curTheme.cardBorder} flex flex-col min-h-0 overflow-hidden animate-in slide-in-from-right duration-200 text-right`}
+      className={`absolute inset-y-0 right-0 h-full w-[86%] max-w-md ${curTheme.drawerBg} ${drawerTextClass} z-40 shadow-2xl border-l ${curTheme.cardBorder} flex flex-col min-h-0 overflow-hidden text-right`}
     >
       {/* Header */}
       <div

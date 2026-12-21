@@ -522,9 +522,7 @@ const MemberRowCard = memo<MemberRowCardProps>(({
             setLoadedBgUrl((prev) => (prev === effectiveBgUrl ? null : prev));
             setFailedBgUrl(effectiveBgUrl);
           }}
-          className={`absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none ${
-            isBgLoaded ? 'opacity-100' : 'opacity-0 transition-opacity duration-150 ease-out'
-          }`}
+          className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none opacity-100"
         />
         <div className="relative z-10 w-full px-3.5 py-2.5 self-start">
           {rowInner}

@@ -116,7 +116,7 @@ export const RoomsDrawerPanel: React.FC<RoomsDrawerPanelProps> = ({
     : undefined;
 
   return (
-    <div className={`absolute inset-y-0 right-0 w-[86%] sm:w-[84%] max-w-md h-full ${curTheme.drawerBg} ${isLightTheme ? 'text-slate-900' : 'text-slate-100'} z-40 shadow-2xl border-l ${curTheme.cardBorder} flex flex-col min-h-0 overflow-hidden animate-in slide-in-from-right duration-200`}>
+    <div className={`absolute inset-y-0 right-0 w-[86%] sm:w-[84%] max-w-md h-full ${curTheme.drawerBg} ${isLightTheme ? 'text-slate-900' : 'text-slate-100'} z-40 shadow-2xl border-l ${curTheme.cardBorder} flex flex-col min-h-0 overflow-hidden`}>
       {/* Header */}
       <div className={`shrink-0 ${curTheme.drawerHeaderBg || curTheme.headerBg} ${curTheme.accentText} p-2 flex items-center justify-between border-b ${curTheme.headerBorder}`}>
         <div className="flex items-center gap-2 font-bold text-sm">

@@ -59,11 +59,13 @@ test('shouldSkipDrawerSync respects cache presence, cooldown, and version mismat
   );
 });
 
-test('AppDrawersHost, SettingsDrawer, and App.tsx wire keep-alive, delayed skeleton, idle prefetch, and stale-while-revalidate safely', () => {
+test('AppDrawersHost, SettingsDrawer, drawers, images, and App.tsx prevent flicker and reserve calm theme-matched spaces', () => {
   const root = process.cwd();
   const hostSrc = fs.readFileSync(path.join(root, 'src/components/AppDrawersHost.tsx'), 'utf8');
   assert.match(hostSrc, /FreezeWhenHidden/);
-  assert.match(hostSrc, /DRAWER_SKELETON_DELAY_MS/);
+  assert.equal(hostSrc.includes('animate-pulse'), false, 'DrawerLoadingSkeleton must stay calm without pulse flashing');
+  assert.match(hostSrc, /isLightTheme/);
+  assert.match(hostSrc, /bg-white/);
   assert.ok(DRAWER_SKELETON_DELAY_MS >= 100 && DRAWER_SKELETON_DELAY_MS <= 300);
   assert.match(hostSrc, /shouldPrefetchDrawers/);
   assert.match(hostSrc, /querySelectorAll\('video'\)/);
@@ -73,7 +75,32 @@ test('AppDrawersHost, SettingsDrawer, and App.tsx wire keep-alive, delayed skele
   assert.match(settingsSrc, /closest\('\.hidden'\)/);
   assert.match(settingsSrc, /isOpen = true/);
 
+  for (const drawerFile of [
+    'src/components/RoomsDrawerPanel.tsx',
+    'src/components/WallDrawerPanel.tsx',
+    'src/components/PrivateChatDrawerPanel.tsx',
+    'src/components/SettingsDrawer.tsx'
+  ]) {
+    const src = fs.readFileSync(path.join(root, drawerFile), 'utf8');
+    assert.equal(
+      src.includes('animate-in slide-in-from-right'),
+      false,
+      `${drawerFile} must not replay slide-in animation on keep-alive switches`
+    );
+  }
+
+  const membersSrc = fs.readFileSync(path.join(root, 'src/components/MembersRosterDrawer.tsx'), 'utf8');
+  assert.equal(
+    membersSrc.includes('opacity-0 transition-opacity duration-150 ease-out'),
+    false,
+    'MembersRosterDrawer card background must not flash from opacity-0'
+  );
+
+  const imgSrc = fs.readFileSync(path.join(root, 'src/components/ResilientMediaImage.tsx'), 'utf8');
+  assert.match(imgSrc, /bg-slate-100\/80/);
+
   const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
+  assert.match(appSrc, /isLightTheme=\{isLightTheme\}/);
   assert.match(appSrc, /shouldSkipDrawerSync/);
   assert.match(appSrc, /if \(!hasRegMembersLoadedRef\.current\)\s*\{\s*setIsLoadingRegisteredMembers\(true\)/);
 });

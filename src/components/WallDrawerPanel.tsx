@@ -1497,7 +1497,7 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
     <div
       className={`absolute inset-y-0 right-0 w-[88%] sm:w-[84%] max-w-lg h-full ${curTheme.drawerBg} ${
         isLightTheme ? 'text-slate-900' : 'text-slate-100'
-      } z-40 shadow-2xl border-l ${curTheme.cardBorder} flex flex-col min-h-0 overflow-hidden animate-in slide-in-from-right duration-200`}
+      } z-40 shadow-2xl border-l ${curTheme.cardBorder} flex flex-col min-h-0 overflow-hidden`}
     >
       <div
         className={`shrink-0 ${curTheme.drawerHeaderBg || curTheme.headerBg} ${curTheme.accentText} px-2 py-1.5 flex items-center justify-between relative border-b ${curTheme.headerBorder}`}

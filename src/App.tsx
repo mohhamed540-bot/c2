@@ -7084,6 +7084,7 @@ export default function App() {
           selectedPmUser={selectedPmUser}
           pmWindowMode={pmWindowMode}
           hasProfileTargetUser={Boolean(profileTargetUser)}
+          isLightTheme={isLightTheme}
           ModalErrorBoundary={ModalErrorBoundary}
           roomsProps={
             activeDrawer === 'rooms'

@@ -128,6 +128,7 @@ export const ResilientMediaImage: React.FC<ResilientMediaImageProps> = ({
     );
   }
 
+  const hasCustomBg = /\bbg-/.test(className);
   return (
     <img
       src={effectiveSrc}
@@ -138,7 +139,7 @@ export const ResilientMediaImage: React.FC<ResilientMediaImageProps> = ({
       style={style}
       onClick={onClick}
       onError={handleImgError}
-      className={className}
+      className={hasCustomBg ? className : `${className} bg-slate-100/80`}
     />
   );
 };
