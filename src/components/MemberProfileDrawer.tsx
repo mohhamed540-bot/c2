@@ -194,7 +194,7 @@ export const MemberProfileDrawer: React.FC<MemberProfileDrawerProps> = ({
     <div
       className={`absolute inset-y-0 right-0 w-[92%] sm:w-[86%] max-w-md h-full ${curTheme.drawerBg} ${
         isLightTheme ? 'text-slate-900' : 'text-slate-100'
-      } z-40 shadow-2xl border-l ${curTheme.cardBorder} flex flex-col min-h-0 overflow-hidden animate-in slide-in-from-right duration-200 text-right box-border`}
+      } z-40 shadow-2xl border-l ${curTheme.cardBorder} flex flex-col min-h-0 overflow-hidden text-right box-border`}
     >
       {/* Header bar with user's name decoration and Close button */}
       <div

@@ -214,7 +214,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
       {showBackdrop && (
         <div
           onClick={onCloseDrawer}
-          className="absolute inset-0 bg-black/50 z-30 cursor-pointer"
+          className="absolute inset-0 bg-black/10 z-30 cursor-pointer"
           title="انقر هنا لإغلاق النافذة والعودة للشات"
         />
       )}

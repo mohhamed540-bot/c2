@@ -75,6 +75,8 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
   assert.match(hostSrc, /isOpen=\{showWall\}/);
   assert.match(hostSrc, /isOpen=\{showPm\}/);
   assert.match(hostSrc, /isOpen=\{showSettings\}/);
+  assert.match(hostSrc, /bg-black\/10/);
+  assert.equal(hostSrc.includes('bg-black/50'), false, 'AppDrawersHost backdrop must stay subtle without dimming flash');
 
   const loadersSrc = fs.readFileSync(path.join(root, 'src/utils/drawerChunkLoaders.ts'), 'utf8');
   assert.match(loadersSrc, /shouldPrefetchDrawers/);
@@ -86,6 +88,7 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
 
   const loginSrc = fs.readFileSync(path.join(root, 'src/components/LoginScreen.tsx'), 'utf8');
   assert.match(loginSrc, /scheduleMainDrawerPrefetch\(LOGIN_IDLE_PREFETCH_DELAY_MS\)/);
+  assert.match(loginSrc, /autoComplete=\{activeTab === 'member' \? 'username' : 'off'\}/);
 
   const settingsSrc = fs.readFileSync(path.join(root, 'src/components/SettingsDrawer.tsx'), 'utf8');
   assert.match(settingsSrc, /closest\('\.hidden'\)/);
@@ -109,15 +112,22 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
     'src/components/RoomsDrawerPanel.tsx',
     'src/components/WallDrawerPanel.tsx',
     'src/components/PrivateChatDrawerPanel.tsx',
-    'src/components/SettingsDrawer.tsx'
+    'src/components/SettingsDrawer.tsx',
+    'src/components/MemberProfileDrawer.tsx'
   ]) {
     const src = fs.readFileSync(path.join(root, drawerFile), 'utf8');
     assert.equal(
       src.includes('animate-in slide-in-from-right'),
       false,
-      `${drawerFile} must not replay slide-in animation on keep-alive switches`
+      `${drawerFile} must not replay slide-in animation on open or keep-alive switches`
     );
   }
+
+  const wallSrc = fs.readFileSync(path.join(root, 'src/components/WallDrawerPanel.tsx'), 'utf8');
+  assert.match(wallSrc, /عرض الصورة/);
+  assert.equal(wallSrc.includes('getCloudinaryBlurredPreviewUrl'), false, 'WallDrawerPanel must not auto-download blurred image previews');
+  assert.equal(wallSrc.includes('ResilientMediaImage'), false, 'WallDrawerPanel must render click-to-load button instead of auto-loading images');
+  assert.equal(wallSrc.includes('blur-[2px]'), false, 'WallDrawerPanel must not render blurred image previews');
 
   const membersSrc = fs.readFileSync(path.join(root, 'src/components/MembersRosterDrawer.tsx'), 'utf8');
   assert.equal(

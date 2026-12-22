@@ -1037,7 +1037,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = memo(({
                 }
                 maxLength={30}
                 required
-                autoComplete="off"
+                autoComplete={activeTab === 'member' ? 'username' : 'off'}
                 className={`w-full px-2.5 py-1.5 border ${curTheme.fieldBorder || 'border-slate-400'} ${curTheme.fieldBg || 'bg-white'} rounded ${curTheme.fieldText || 'text-slate-900'} ${curTheme.fieldPlaceholder || 'placeholder-slate-400'} text-xs sm:text-sm font-semibold outline-none ${curTheme.fieldFocus || 'focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600'} transition-colors`}
               />
             </div>

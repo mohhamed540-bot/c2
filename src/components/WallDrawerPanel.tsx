@@ -40,7 +40,6 @@ import {
   resolveCanonicalAvatarMaxWidth,
   resolveCanonicalBannerMaxWidth,
   getCloudinaryFullImageUrl,
-  getCloudinaryBlurredPreviewUrl,
   getCloudinaryVideoThumbnailUrl,
   toSafeHttpOrRelativeUrl
 } from '../utils/mediaUrl';
@@ -55,7 +54,6 @@ import {
 import { getUploadDestinationLabel } from '../utils/connectionKeepAlive';
 import { mediaSessionManager } from '../utils/mediaSessionManager';
 import { WallVideoPreview } from './WallVideoPreview';
-import { ResilientMediaImage } from './ResilientMediaImage';
 import { VirtualizedSimpleList } from './VirtualizedListWrappers';
 import { VoiceRecorder } from './VoiceNoteModule';
 import { useEscapeKey } from '../utils/useEscapeKey';
@@ -812,41 +810,28 @@ export const WallPostCard: React.FC<WallPostCardProps> = React.memo(
             </div>
           ) : (
             (() => {
-              const wallImgSrc = (getCloudinaryBlurredPreviewUrl(post.mediaUrl) || post.mediaUrl || '').trim();
-              if (!wallImgSrc) return null;
+              const rawWallImgUrl = (post.mediaUrl || '').trim();
+              if (!rawWallImgUrl) return null;
               return (
-                <div
+                <button
+                  type="button"
                   onClick={() =>
                     onOpenMediaViewer({
-                      url: getCloudinaryFullImageUrl(post.mediaUrl!) || post.mediaUrl!,
+                      url: getCloudinaryFullImageUrl(rawWallImgUrl) || rawWallImgUrl,
                       type: 'image',
                       title: `صورة من @${post.username}`
                     })
                   }
-                  className={`mt-1.5 relative group cursor-pointer rounded-lg overflow-hidden border bg-slate-900 ${
-                    isLightTheme ? 'border-slate-200' : 'border-slate-700'
+                  className={`mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                    isLightTheme
+                      ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800'
+                      : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-amber-200'
                   }`}
-                  title="انقر لعرض الصورة بالدقة الكاملة وتحميلها"
+                  title="عرض الصورة"
                 >
-                  <ResilientMediaImage
-                    src={wallImgSrc}
-                    rawOriginalUrl={post.mediaUrl}
-                    fallbackUrls={
-                      post.mediaUrl
-                        ? [optimizeCloudinaryImageUrl(post.mediaUrl, { maxWidth: 260, quality: 'low' }), post.mediaUrl]
-                        : undefined
-                    }
-                    alt="post media"
-                    loading="lazy"
-                    decoding="async"
-                    compactFallback
-                    fallbackLabel="تعذر تحميل صورة المنشور"
-                    className="max-h-40 w-full object-cover blur-[2px] scale-[1.02] group-hover:scale-[1.03] transition-transform"
-                  />
-                  <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-black/75 text-white text-[9.5px] font-bold pointer-events-none">
-                    اضغط للعرض بالدقة الكاملة 🔍
-                  </div>
-                </div>
+                  <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>عرض الصورة</span>
+                </button>
               );
             })()
           ))}
