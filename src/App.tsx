@@ -776,7 +776,7 @@ export default function App() {
   );
   const [registeredMembersCount, setRegisteredMembersCount] = useState<number>(0);
   const [isLoadingRegisteredMembers, setIsLoadingRegisteredMembers] = useState<boolean>(false);
-  const regMembersVersionRef = useRef<string | undefined>(undefined);
+  const regMembersVersionRef = useRef<string | undefined>(readDrawerSnapshotCache().membersVersion);
   const hasRegMembersLoadedRef = useRef<boolean>(allRegisteredMembers.length > 0);
   const lastRegMembersFetchAtRef = useRef<number>(0);
   const lastWallSyncAtRef = useRef<number>(0);
@@ -1076,7 +1076,9 @@ export default function App() {
     return readDrawerSnapshotCache().wallPosts;
   });
   const wallPostsRef = useRef<WallPost[]>(wallPosts);
-  const clientWallVersionRef = useRef<string | undefined>(readDeltaCache().versions.wall);
+  const clientWallVersionRef = useRef<string | undefined>(
+    readDeltaCache().versions.wall || readDrawerSnapshotCache().wallVersion
+  );
   useEffect(() => {
     wallPostsRef.current = wallPosts;
   }, [wallPosts]);
@@ -1088,7 +1090,9 @@ export default function App() {
     const timer = window.setTimeout(() => {
       saveDrawerSnapshotCache({
         members: allRegisteredMembers,
-        wallPosts
+        wallPosts,
+        membersVersion: regMembersVersionRef.current,
+        wallVersion: clientWallVersionRef.current
       });
     }, 1200);
     return () => window.clearTimeout(timer);

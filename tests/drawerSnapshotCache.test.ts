@@ -138,4 +138,68 @@ test('serializeDrawerSnapshot strictly obeys <=16KB cap and save/read/logout cle
   const afterLogout = readDrawerSnapshotCache();
   assert.equal(afterLogout.members.length, 0);
   assert.equal(afterLogout.wallPosts.length, 0);
+  assert.equal(afterLogout.membersVersion, undefined);
+  assert.equal(afterLogout.wallVersion, undefined);
+});
+
+test('drawerSnapshotCache persists version tags only for full untruncated snapshots', () => {
+  installMockLocalStorage();
+
+  const smallMembers = Array.from({ length: 5 }, (_, i) => ({
+    username: `m_${i}`,
+    role: 'member',
+    flag: 'SA',
+    statusQuote: 'hi',
+    isOnline: false
+  }));
+  const smallWall = Array.from({ length: 4 }, (_, i) => ({
+    id: `w_${i}`,
+    username: `m_${i}`,
+    text: 'hello',
+    time: 'now',
+    likes: 0,
+    commentsCount: 0
+  }));
+
+  assert.equal(
+    saveDrawerSnapshotCache({
+      members: smallMembers,
+      wallPosts: smallWall,
+      membersVersion: 'mem-v5:pub',
+      wallVersion: 'wall-v4'
+    }),
+    true
+  );
+  const fullRestored = readDrawerSnapshotCache();
+  assert.equal(fullRestored.membersVersion, 'mem-v5:pub');
+  assert.equal(fullRestored.wallVersion, 'wall-v4');
+
+  // Truncated lists must drop version tags so server never replies NotModified for a partial list
+  const overCapMembers = Array.from({ length: DRAWER_SNAPSHOT_MAX_MEMBERS + 5 }, (_, i) => ({
+    username: `m_${i}`,
+    role: 'member',
+    flag: 'SA',
+    statusQuote: 'hi',
+    isOnline: false
+  }));
+  const overCapWall = Array.from({ length: DRAWER_SNAPSHOT_MAX_WALL_POSTS + 3 }, (_, i) => ({
+    id: `w_${i}`,
+    username: `m_${i}`,
+    text: 'hello',
+    time: 'now',
+    likes: 0,
+    commentsCount: 0
+  }));
+  assert.equal(
+    saveDrawerSnapshotCache({
+      members: overCapMembers,
+      wallPosts: overCapWall,
+      membersVersion: 'mem-v35:pub',
+      wallVersion: 'wall-v13'
+    }),
+    true
+  );
+  const truncatedRestored = readDrawerSnapshotCache();
+  assert.equal(truncatedRestored.membersVersion, undefined);
+  assert.equal(truncatedRestored.wallVersion, undefined);
 });

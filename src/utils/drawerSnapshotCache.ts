@@ -16,7 +16,16 @@ const MAX_QUOTE_LENGTH = 60;
 export interface DrawerSnapshotCacheData {
   members: RegisteredMemberSummary[];
   wallPosts: WallPost[];
+  membersVersion?: string;
+  wallVersion?: string;
   savedAt: number;
+}
+
+function sanitizeVersionTag(version?: string): string | undefined {
+  if (!version || typeof version !== 'string') return undefined;
+  const trimmed = version.trim();
+  if (!trimmed || trimmed.length > 128) return undefined;
+  return trimmed;
 }
 
 function sanitizeSafeUrl(url?: string): string | undefined {
@@ -114,13 +123,26 @@ export function compactWallPostsForSnapshot(
 export function serializeDrawerSnapshot(input: {
   members: RegisteredMemberSummary[];
   wallPosts: WallPost[];
+  membersVersion?: string;
+  wallVersion?: string;
   savedAt?: number;
 }): string | null {
+  const rawMembersCount = Array.isArray(input.members) ? input.members.length : 0;
+  const rawWallCount = Array.isArray(input.wallPosts) ? input.wallPosts.length : 0;
   const payload: DrawerSnapshotCacheData = {
     members: compactMembersForSnapshot(input.members),
     wallPosts: compactWallPostsForSnapshot(input.wallPosts),
     savedAt: typeof input.savedAt === 'number' ? input.savedAt : Date.now()
   };
+
+  const safeMembersVersion = sanitizeVersionTag(input.membersVersion);
+  const safeWallVersion = sanitizeVersionTag(input.wallVersion);
+  if (safeMembersVersion && rawMembersCount > 0 && payload.members.length === rawMembersCount) {
+    payload.membersVersion = safeMembersVersion;
+  }
+  if (safeWallVersion && rawWallCount > 0 && payload.wallPosts.length === rawWallCount) {
+    payload.wallVersion = safeWallVersion;
+  }
 
   if (payload.members.length === 0 && payload.wallPosts.length === 0) {
     return null;
@@ -129,10 +151,12 @@ export function serializeDrawerSnapshot(input: {
   let json = JSON.stringify(payload);
   while (json.length > DRAWER_SNAPSHOT_MAX_BYTES && payload.wallPosts.length > 0) {
     payload.wallPosts.pop();
+    delete payload.wallVersion;
     json = JSON.stringify(payload);
   }
   while (json.length > DRAWER_SNAPSHOT_MAX_BYTES && payload.members.length > 0) {
     payload.members.pop();
+    delete payload.membersVersion;
     json = JSON.stringify(payload);
   }
   if (json.length > DRAWER_SNAPSHOT_MAX_BYTES) {
@@ -144,6 +168,8 @@ export function serializeDrawerSnapshot(input: {
 export function saveDrawerSnapshotCache(input: {
   members: RegisteredMemberSummary[];
   wallPosts: WallPost[];
+  membersVersion?: string;
+  wallVersion?: string;
 }): boolean {
   const json = serializeDrawerSnapshot(input);
   if (!json) return false;
@@ -158,9 +184,15 @@ export function readDrawerSnapshotCache(): DrawerSnapshotCacheData {
   try {
     const parsed = JSON.parse(raw) as Partial<DrawerSnapshotCacheData>;
     if (!parsed || typeof parsed !== 'object') return empty;
+    const members = compactMembersForSnapshot(Array.isArray(parsed.members) ? parsed.members : []);
+    const wallPosts = compactWallPostsForSnapshot(Array.isArray(parsed.wallPosts) ? parsed.wallPosts : []);
+    const membersVersion = members.length > 0 ? sanitizeVersionTag(parsed.membersVersion) : undefined;
+    const wallVersion = wallPosts.length > 0 ? sanitizeVersionTag(parsed.wallVersion) : undefined;
     return {
-      members: compactMembersForSnapshot(Array.isArray(parsed.members) ? parsed.members : []),
-      wallPosts: compactWallPostsForSnapshot(Array.isArray(parsed.wallPosts) ? parsed.wallPosts : []),
+      members,
+      wallPosts,
+      ...(membersVersion ? { membersVersion } : {}),
+      ...(wallVersion ? { wallVersion } : {}),
       savedAt: typeof parsed.savedAt === 'number' && Number.isFinite(parsed.savedAt) ? parsed.savedAt : 0
     };
   } catch {
