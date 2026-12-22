@@ -1121,7 +1121,7 @@ export const MembersRosterDrawer: React.FC<MembersRosterDrawerProps> = memo(({
                 {[0, 1, 2].map((sk) => (
                   <div
                     key={sk}
-                    className={`h-14 rounded-xl animate-pulse border ${
+                    className={`h-14 rounded-xl border ${
                       isLightDrawer ? 'bg-slate-200/70 border-slate-300/60' : 'bg-white/[0.04] border-white/10'
                     }`}
                   />

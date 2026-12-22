@@ -88,7 +88,9 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
 
   const loginSrc = fs.readFileSync(path.join(root, 'src/components/LoginScreen.tsx'), 'utf8');
   assert.match(loginSrc, /scheduleMainDrawerPrefetch\(LOGIN_IDLE_PREFETCH_DELAY_MS\)/);
+  assert.match(loginSrc, /name=\{activeTab === 'member' \? 'username' : undefined\}/);
   assert.match(loginSrc, /autoComplete=\{activeTab === 'member' \? 'username' : 'off'\}/);
+  assert.match(loginSrc, /autoComplete=\{activeTab === 'register' \? 'new-password' : activeTab === 'member' \? 'current-password' : 'off'\}/);
 
   const settingsSrc = fs.readFileSync(path.join(root, 'src/components/SettingsDrawer.tsx'), 'utf8');
   assert.match(settingsSrc, /closest\('\.hidden'\)/);
@@ -128,6 +130,7 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
   assert.equal(wallSrc.includes('getCloudinaryBlurredPreviewUrl'), false, 'WallDrawerPanel must not auto-download blurred image previews');
   assert.equal(wallSrc.includes('ResilientMediaImage'), false, 'WallDrawerPanel must render click-to-load button instead of auto-loading images');
   assert.equal(wallSrc.includes('blur-[2px]'), false, 'WallDrawerPanel must not render blurred image previews');
+  assert.equal(wallSrc.includes('animate-pulse'), false, 'WallDrawerPanel skeleton must stay calm without pulse flashing');
 
   const membersSrc = fs.readFileSync(path.join(root, 'src/components/MembersRosterDrawer.tsx'), 'utf8');
   assert.equal(
@@ -135,6 +138,7 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
     false,
     'MembersRosterDrawer card background must not flash from opacity-0'
   );
+  assert.equal(membersSrc.includes('animate-pulse'), false, 'MembersRosterDrawer skeleton must stay calm without pulse flashing');
 
   const imgSrc = fs.readFileSync(path.join(root, 'src/components/ResilientMediaImage.tsx'), 'utf8');
   assert.match(imgSrc, /bg-slate-100\/80/);

@@ -1828,7 +1828,7 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
                 {[0, 1, 2].map((sk) => (
                   <div
                     key={sk}
-                    className={`p-3 rounded-xl border animate-pulse space-y-2 ${
+                    className={`p-3 rounded-xl border space-y-2 ${
                       isLightTheme ? 'bg-slate-100 border-slate-200' : 'bg-slate-900/70 border-slate-800'
                     }`}
                   >

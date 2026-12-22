@@ -778,7 +778,7 @@ test('Decorative fonts load strictly on selection, images stay sized, and retry 
   assert.match(modalsSrc, /optimizeCloudinaryImageUrl\(micActionSlot\.slotUser\.avatarUrl/);
 
   const wallSrc = fs.readFileSync(path.join(root, 'src/components/WallDrawerPanel.tsx'), 'utf8');
-  assert.match(wallSrc, /url:\s*getCloudinaryFullImageUrl\(post\.mediaUrl!\)\s*\|\|\s*post\.mediaUrl!/);
+  assert.match(wallSrc, /url:\s*getCloudinaryFullImageUrl\((?:rawWallImgUrl|post\.mediaUrl!)\)\s*\|\|\s*(?:rawWallImgUrl|post\.mediaUrl!)/);
 
   const bannerSrc = fs.readFileSync(path.join(root, 'src/components/RoomBannerCard.tsx'), 'utf8');
   assert.match(bannerSrc, /maxWidth:\s*640,\s*quality:\s*'eco'/);

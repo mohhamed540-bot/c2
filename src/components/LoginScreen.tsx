@@ -1023,6 +1023,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = memo(({
             <div>
               <input
                 type="text"
+                name={activeTab === 'member' ? 'username' : undefined}
                 value={usernameInput}
                 onChange={(e) => {
                   setUsernameInput(e.target.value);
@@ -1052,7 +1053,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = memo(({
                     if (loginError) setLoginError(null);
                   }}
                   placeholder={activeTab === 'visitor' ? 'رمز أو كلمة مرور (اختياري)' : 'كلمة المرور...'}
-                  autoComplete={activeTab === 'register' ? 'new-password' : 'current-password'}
+                  autoComplete={activeTab === 'register' ? 'new-password' : activeTab === 'member' ? 'current-password' : 'off'}
                   className={`w-full px-2.5 py-1.5 pl-8 border ${curTheme.fieldBorder || 'border-slate-400'} ${curTheme.fieldBg || 'bg-white'} rounded ${curTheme.fieldText || 'text-slate-900'} ${curTheme.fieldPlaceholder || 'placeholder-slate-400'} text-xs sm:text-sm font-semibold outline-none ${curTheme.fieldFocus || 'focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600'} transition-colors`}
                 />
                 <button
