@@ -79,6 +79,7 @@ export interface MembersRosterDrawerProps {
   totalOfflineCount?: number;
   allowBanners?: boolean;
   isWeakNetwork?: boolean;
+  isOpen?: boolean;
 }
 
 interface MemberRowCardProps {
@@ -585,7 +586,8 @@ export const MembersRosterDrawer: React.FC<MembersRosterDrawerProps> = memo(({
   isLoadingMembers = false,
   totalOfflineCount,
   allowBanners = true,
-  isWeakNetwork = false
+  isWeakNetwork = false,
+  isOpen = true
 }) => {
   const initialOfflineBatch = isWeakNetwork ? 12 : 30;
   const offlineBatchStep = isWeakNetwork ? 20 : 30;
@@ -643,7 +645,7 @@ export const MembersRosterDrawer: React.FC<MembersRosterDrawerProps> = memo(({
     return () => observer.disconnect();
   }, [showOfflineSection, remainingOfflineCount, offlineBatchStep]);
 
-  useEscapeKey(true, onClose);
+  useEscapeKey(isOpen, onClose);
 
   const visibleCount =
     (showRoomSection ? currentRoomUsers.length : 0) +

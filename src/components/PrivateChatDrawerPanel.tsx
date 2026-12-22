@@ -80,6 +80,7 @@ export interface PmThreadSharedProps {
   selectedPmUser: User | null;
   setSelectedPmUser: React.Dispatch<React.SetStateAction<User | null>>;
   setActiveDrawer: React.Dispatch<React.SetStateAction<'none' | 'users' | 'rooms' | 'pm' | 'wall' | 'settings' | 'profile'>>;
+  isOpen?: boolean;
   pmWindowMode: 'split' | 'full';
   setPmWindowMode: React.Dispatch<React.SetStateAction<'split' | 'full'>>;
   curTheme: ThemeFullStyle;
@@ -431,6 +432,7 @@ PmMessageStream.displayName = 'PmMessageStream';
 
 export const PmActiveThreadContent: React.FC<PmThreadSharedProps & { isSplit: boolean }> = ({
   isSplit,
+  isOpen = true,
   currentUser,
   selectedPmUser,
   setSelectedPmUser,
@@ -521,7 +523,7 @@ export const PmActiveThreadContent: React.FC<PmThreadSharedProps & { isSplit: bo
     [pmChatContainerRef, onPmContainerReady]
   );
 
-  useEscapeKey(Boolean(selectedPmUser), () => {
+  useEscapeKey(Boolean(selectedPmUser) && isOpen, () => {
     if (showPmEmojiPicker) setShowPmEmojiPicker(false);
     else if (showPmSelfDestructMenu) setShowPmSelfDestructMenu(false);
     else {
@@ -1201,6 +1203,7 @@ export const PrivateChatDrawerPanel: React.FC<PrivateChatDrawerPanelProps> = (pr
     selectedPmUser,
     setSelectedPmUser,
     setActiveDrawer,
+    isOpen = true,
     curTheme,
     isLightTheme,
     bannersReady,
@@ -1237,7 +1240,7 @@ export const PrivateChatDrawerPanel: React.FC<PrivateChatDrawerPanelProps> = (pr
     showToast
   } = props;
 
-  useEscapeKey(true, () => {
+  useEscapeKey(isOpen, () => {
     setSelectedPmUser(null);
     setActiveDrawer('none');
   });

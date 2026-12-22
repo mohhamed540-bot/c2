@@ -10,7 +10,8 @@ export const KEEP_ALIVE_DRAWERS: readonly KeepAliveDrawerKey[] = [
 
 export const DRAWER_SKELETON_DELAY_MS = 150;
 export const DRAWER_SYNC_COOLDOWN_MS = 25_000;
-export const DRAWER_IDLE_PREFETCH_DELAY_MS = 2500;
+export const DRAWER_IDLE_PREFETCH_DELAY_MS = 600;
+export const LOGIN_IDLE_PREFETCH_DELAY_MS = 1000;
 
 export function isKeepAliveDrawer(
   drawer: string

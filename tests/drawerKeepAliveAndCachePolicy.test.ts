@@ -59,7 +59,7 @@ test('shouldSkipDrawerSync respects cache presence, cooldown, and version mismat
   );
 });
 
-test('AppDrawersHost, SettingsDrawer, drawers, images, and App.tsx prevent flicker and reserve calm theme-matched spaces', () => {
+test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx prevent flicker, scope Escape, and prefetch all 5 drawers', () => {
   const root = process.cwd();
   const hostSrc = fs.readFileSync(path.join(root, 'src/components/AppDrawersHost.tsx'), 'utf8');
   assert.match(hostSrc, /FreezeWhenHidden/);
@@ -67,13 +67,43 @@ test('AppDrawersHost, SettingsDrawer, drawers, images, and App.tsx prevent flick
   assert.match(hostSrc, /isLightTheme/);
   assert.match(hostSrc, /bg-white/);
   assert.ok(DRAWER_SKELETON_DELAY_MS >= 100 && DRAWER_SKELETON_DELAY_MS <= 300);
-  assert.match(hostSrc, /shouldPrefetchDrawers/);
+  assert.match(hostSrc, /scheduleMainDrawerPrefetch/);
   assert.match(hostSrc, /querySelectorAll\('video'\)/);
   assert.match(hostSrc, /\{showProfile && profileProps && \(/);
+  assert.match(hostSrc, /isOpen=\{showRooms\}/);
+  assert.match(hostSrc, /isOpen=\{showUsers\}/);
+  assert.match(hostSrc, /isOpen=\{showWall\}/);
+  assert.match(hostSrc, /isOpen=\{showPm\}/);
+  assert.match(hostSrc, /isOpen=\{showSettings\}/);
+
+  const loadersSrc = fs.readFileSync(path.join(root, 'src/utils/drawerChunkLoaders.ts'), 'utf8');
+  assert.match(loadersSrc, /shouldPrefetchDrawers/);
+  assert.match(loadersSrc, /loadRoomsDrawer\(\)/);
+  assert.match(loadersSrc, /loadUsersDrawer\(\)/);
+  assert.match(loadersSrc, /loadWallDrawer\(\)/);
+  assert.match(loadersSrc, /loadPmDrawer\(\)/);
+  assert.match(loadersSrc, /loadSettingsDrawer\(\)/);
+
+  const loginSrc = fs.readFileSync(path.join(root, 'src/components/LoginScreen.tsx'), 'utf8');
+  assert.match(loginSrc, /scheduleMainDrawerPrefetch\(LOGIN_IDLE_PREFETCH_DELAY_MS\)/);
 
   const settingsSrc = fs.readFileSync(path.join(root, 'src/components/SettingsDrawer.tsx'), 'utf8');
   assert.match(settingsSrc, /closest\('\.hidden'\)/);
   assert.match(settingsSrc, /isOpen = true/);
+
+  for (const drawerFile of [
+    'src/components/RoomsDrawerPanel.tsx',
+    'src/components/MembersRosterDrawer.tsx',
+    'src/components/WallDrawerPanel.tsx',
+    'src/components/PrivateChatDrawerPanel.tsx'
+  ]) {
+    const src = fs.readFileSync(path.join(root, drawerFile), 'utf8');
+    assert.equal(
+      src.includes('useEscapeKey(true,'),
+      false,
+      `${drawerFile} must guard useEscapeKey with isOpen so hidden keep-alive drawers never swallow Escape`
+    );
+  }
 
   for (const drawerFile of [
     'src/components/RoomsDrawerPanel.tsx',

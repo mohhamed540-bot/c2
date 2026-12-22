@@ -11,11 +11,17 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   DRAWER_IDLE_PREFETCH_DELAY_MS,
   isKeepAliveDrawer,
-  shouldPrefetchDrawers,
   type KeepAliveDrawerKey
 } from '../utils/drawerCachePolicy';
-import { getEffectiveQualityProfile } from '../utils/networkQualityEngine';
-import type { NavigatorWithExtensions } from '../types/domExtensions';
+import {
+  loadPmDrawer,
+  loadProfileDrawer,
+  loadRoomsDrawer,
+  loadSettingsDrawer,
+  loadUsersDrawer,
+  loadWallDrawer,
+  scheduleMainDrawerPrefetch
+} from '../utils/drawerChunkLoaders';
 import type { RoomsDrawerPanel as RoomsDrawerPanelType } from './RoomsDrawerPanel';
 import type { MembersRosterDrawer as MembersRosterDrawerType } from './MembersRosterDrawer';
 import type { WallDrawerPanel as WallDrawerPanelType } from './WallDrawerPanel';
@@ -23,19 +29,6 @@ import type { PrivateChatDrawerPanel as PrivateChatDrawerPanelType } from './Pri
 import type { SettingsDrawer as SettingsDrawerType } from './SettingsDrawer';
 import type { MemberProfileDrawer as MemberProfileDrawerType } from './MemberProfileDrawer';
 import type { User } from '../types/chat';
-
-const loadRoomsDrawer = () =>
-  import('./RoomsDrawerPanel').then((m) => ({ default: m.RoomsDrawerPanel }));
-const loadUsersDrawer = () =>
-  import('./MembersRosterDrawer').then((m) => ({ default: m.MembersRosterDrawer }));
-const loadWallDrawer = () =>
-  import('./WallDrawerPanel').then((m) => ({ default: m.WallDrawerPanel }));
-const loadPmDrawer = () =>
-  import('./PrivateChatDrawerPanel').then((m) => ({ default: m.PrivateChatDrawerPanel }));
-const loadSettingsDrawer = () =>
-  import('./SettingsDrawer').then((m) => ({ default: m.SettingsDrawer }));
-const loadProfileDrawer = () =>
-  import('./MemberProfileDrawer').then((m) => ({ default: m.MemberProfileDrawer }));
 
 const RoomsDrawerPanel = lazyWithRetry(loadRoomsDrawer);
 const MembersRosterDrawer = lazyWithRetry(loadUsersDrawer);
@@ -144,8 +137,6 @@ const DrawerLoadingSkeleton: React.FC<{
   );
 };
 
-let drawerChunksPrefetched = false;
-
 export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function AppDrawersHost({
   activeDrawer,
   isLightTheme = true,
@@ -187,54 +178,8 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
     });
   }, [activeDrawer]);
 
-  // Idle-prefetch the most-used drawer chunks strictly on healthy networks (skip weak / Data Saver)
-  useEffect(() => {
-    if (drawerChunksPrefetched || typeof window === 'undefined') return;
-    const navConn =
-      typeof navigator !== 'undefined' ? (navigator as NavigatorWithExtensions).connection || null : null;
-    if (!shouldPrefetchDrawers(getEffectiveQualityProfile().effectiveMode, navConn)) {
-      return;
-    }
-
-    let cancelled = false;
-    let idleId: number | null = null;
-    let timeoutId: number | null = null;
-
-    const runPrefetch = () => {
-      if (cancelled || drawerChunksPrefetched) return;
-      const liveConn =
-        typeof navigator !== 'undefined' ? (navigator as NavigatorWithExtensions).connection || null : null;
-      if (!shouldPrefetchDrawers(getEffectiveQualityProfile().effectiveMode, liveConn)) {
-        return;
-      }
-      drawerChunksPrefetched = true;
-      void loadRoomsDrawer().catch(() => {});
-      void loadUsersDrawer().catch(() => {});
-      void loadPmDrawer().catch(() => {});
-      void loadWallDrawer().catch(() => {});
-    };
-
-    const winWithIdle = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    timeoutId = window.setTimeout(() => {
-      if (typeof winWithIdle.requestIdleCallback === 'function') {
-        idleId = winWithIdle.requestIdleCallback(runPrefetch, { timeout: 1500 });
-      } else {
-        runPrefetch();
-      }
-    }, DRAWER_IDLE_PREFETCH_DELAY_MS);
-
-    return () => {
-      cancelled = true;
-      if (timeoutId !== null) window.clearTimeout(timeoutId);
-      if (idleId !== null && typeof winWithIdle.cancelIdleCallback === 'function') {
-        winWithIdle.cancelIdleCallback(idleId);
-      }
-    };
-  }, []);
+  // Idle-prefetch all 5 primary drawer chunks strictly on healthy networks (skip weak / Data Saver)
+  useEffect(() => scheduleMainDrawerPrefetch(DRAWER_IDLE_PREFETCH_DELAY_MS), []);
 
   const showRooms = activeDrawer === 'rooms' && Boolean(roomsProps);
   const showUsers = activeDrawer === 'users' && Boolean(usersProps);
@@ -280,7 +225,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
           <ModalErrorBoundary>
             <Suspense fallback={<DrawerLoadingSkeleton variant="rooms" isLightTheme={isLightTheme} />}>
               <FreezeWhenHidden active={showRooms}>
-                {roomsProps ? <RoomsDrawerPanel {...roomsProps} /> : null}
+                {roomsProps ? <RoomsDrawerPanel {...roomsProps} isOpen={showRooms} /> : null}
               </FreezeWhenHidden>
             </Suspense>
           </ModalErrorBoundary>
@@ -292,7 +237,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
         <div className={showUsers ? undefined : 'hidden'} aria-hidden={showUsers ? undefined : true}>
           <Suspense fallback={<DrawerLoadingSkeleton variant="users" isLightTheme={isLightTheme} />}>
             <FreezeWhenHidden active={showUsers}>
-              {usersProps ? <MembersRosterDrawer {...usersProps} /> : null}
+              {usersProps ? <MembersRosterDrawer {...usersProps} isOpen={showUsers} /> : null}
             </FreezeWhenHidden>
           </Suspense>
         </div>
@@ -308,7 +253,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
           <ModalErrorBoundary>
             <Suspense fallback={<DrawerLoadingSkeleton variant="wall" isLightTheme={isLightTheme} />}>
               <FreezeWhenHidden active={showWall}>
-                {wallProps ? <WallDrawerPanel {...wallProps} /> : null}
+                {wallProps ? <WallDrawerPanel {...wallProps} isOpen={showWall} /> : null}
               </FreezeWhenHidden>
             </Suspense>
           </ModalErrorBoundary>
@@ -321,7 +266,7 @@ export const AppDrawersHost: React.FC<AppDrawersHostProps> = React.memo(function
           <ModalErrorBoundary>
             <Suspense fallback={<DrawerLoadingSkeleton variant="pm" isLightTheme={isLightTheme} />}>
               <FreezeWhenHidden active={showPm}>
-                {pmProps ? <PrivateChatDrawerPanel {...pmProps} /> : null}
+                {pmProps ? <PrivateChatDrawerPanel {...pmProps} isOpen={showPm} /> : null}
               </FreezeWhenHidden>
             </Suspense>
           </ModalErrorBoundary>

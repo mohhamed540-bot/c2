@@ -38,6 +38,7 @@ interface RoomsDrawerPanelProps {
   requestRoomSwitch: (room: ChatRoom) => void;
   onClose: () => void;
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  isOpen?: boolean;
 }
 
 export const RoomsDrawerPanel: React.FC<RoomsDrawerPanelProps> = ({
@@ -69,13 +70,14 @@ export const RoomsDrawerPanel: React.FC<RoomsDrawerPanelProps> = ({
   setRoomPasswordError,
   requestRoomSwitch,
   onClose,
-  showToast
+  showToast,
+  isOpen = true
 }) => {
   const storeMicSlots = useSyncExternalStore(subscribeMicSlots, getMicSlotsSnapshot, getMicSlotsSnapshot);
   const micSlots = micSlotsProp ?? storeMicSlots;
   const [remoteRoomSettingsMap, setRemoteRoomSettingsMap] = useState<Record<string, LiveRoomSettingsValues>>({});
 
-  useEscapeKey(true, () => {
+  useEscapeKey(isOpen, () => {
     if (showCreateRoomModal) setShowCreateRoomModal(false);
     else if (editingDrawerRoom) setEditingDrawerRoom(null);
     else onClose();

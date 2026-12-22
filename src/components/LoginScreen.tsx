@@ -30,6 +30,8 @@ import {
   SWUpdateBanner,
   OfflineStatusBanner
 } from '../utils/pwaPushClient';
+import { LOGIN_IDLE_PREFETCH_DELAY_MS } from '../utils/drawerCachePolicy';
+import { scheduleMainDrawerPrefetch } from '../utils/drawerChunkLoaders';
 
 const ForgotPasswordRecoveryModal = lazy(() =>
   import('./AccountSecurityModal').then((m) => ({ default: m.ForgotPasswordRecoveryModal }))
@@ -181,6 +183,8 @@ const LoginMemberListSection: React.FC<LoginMemberListSectionProps> = memo(
       }, 30000);
       return () => window.clearInterval(id);
     }, []);
+
+    useEffect(() => scheduleMainDrawerPrefetch(LOGIN_IDLE_PREFETCH_DELAY_MS), []);
 
     // O(1) indexed lookup maps instead of O(N*M) linear .find() per member row
     const { regByLowerMap, connectedByLowerMap } = useMemo(() => {

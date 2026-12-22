@@ -111,6 +111,7 @@ export interface WallDrawerPanelProps {
   wallActivityNotifications: WallActivityNotification[];
   setWallActivityNotifications: React.Dispatch<React.SetStateAction<WallActivityNotification[]>>;
   onClose: () => void;
+  isOpen?: boolean;
   storyFileInputRef: React.RefObject<HTMLInputElement | null>;
   handleStoryFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   storiesList: StoryItem[];
@@ -1212,6 +1213,7 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
   wallActivityNotifications,
   setWallActivityNotifications,
   onClose,
+  isOpen = true,
   storyFileInputRef,
   handleStoryFileSelect,
   storiesList,
@@ -1486,7 +1488,7 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
     cardHandlersRef.current.showToast(message, type);
   }, []);
 
-  useEscapeKey(true, () => {
+  useEscapeKey(isOpen, () => {
     if (showYouTubeSearchModal) setShowYouTubeSearchModal(false);
     else if (showWallNotifsPopover) setShowWallNotifsPopover(false);
     else if (editingWallPostId) setEditingWallPostId(null);
