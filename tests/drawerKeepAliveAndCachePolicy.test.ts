@@ -127,10 +127,19 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
 
   const wallSrc = fs.readFileSync(path.join(root, 'src/components/WallDrawerPanel.tsx'), 'utf8');
   assert.match(wallSrc, /عرض الصورة/);
+  assert.match(wallSrc, /placeholder="اكتب منشوراً\.\.\."/);
   assert.equal(wallSrc.includes('getCloudinaryBlurredPreviewUrl'), false, 'WallDrawerPanel must not auto-download blurred image previews');
   assert.equal(wallSrc.includes('ResilientMediaImage'), false, 'WallDrawerPanel must render click-to-load button instead of auto-loading images');
   assert.equal(wallSrc.includes('blur-[2px]'), false, 'WallDrawerPanel must not render blurred image previews');
   assert.equal(wallSrc.includes('animate-pulse'), false, 'WallDrawerPanel skeleton must stay calm without pulse flashing');
+
+  const roomRowSrc = fs.readFileSync(path.join(root, 'src/components/ChatRoomMessageRow.tsx'), 'utf8');
+  assert.match(roomRowSrc, /عرض الصورة/);
+  assert.equal(roomRowSrc.includes('getCloudinaryBlurredPreviewUrl'), false, 'ChatRoomMessageRow must not auto-download blurred image previews');
+
+  const pmRowSrc = fs.readFileSync(path.join(root, 'src/components/PrivateMessageRow.tsx'), 'utf8');
+  assert.match(pmRowSrc, /عرض الصورة/);
+  assert.equal(pmRowSrc.includes('getCloudinaryBlurredPreviewUrl'), false, 'PrivateMessageRow must not auto-download blurred image previews');
 
   const membersSrc = fs.readFileSync(path.join(root, 'src/components/MembersRosterDrawer.tsx'), 'utf8');
   assert.equal(
@@ -147,4 +156,7 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
   assert.match(appSrc, /isLightTheme=\{isLightTheme\}/);
   assert.match(appSrc, /shouldSkipDrawerSync/);
   assert.match(appSrc, /if \(!hasRegMembersLoadedRef\.current\)\s*\{\s*setIsLoadingRegisteredMembers\(true\)/);
+  assert.match(appSrc, /const AppRoomEnhancementsHost = lazyWithRetry/);
+  assert.match(appSrc, /const AppAudioAndMediaModalsHost = lazyWithRetry/);
+  assert.match(appSrc, /const AppMemberAndThemeModalsHost = lazyWithRetry/);
 });

@@ -233,10 +233,10 @@ const PrivateCallOverlay = lazyWithRetry(() => import('./components/PrivateCallO
 const MusicShareMiniPlayer = lazyWithRetry(() => import('./components/MusicShareMiniPlayer').then(m => ({ default: m.MusicShareMiniPlayer })));
 import type { GamesHubTab } from './components/GamesAndEconomyHub';
 import { PersistentBackgroundAudioEngine } from './components/PersistentBackgroundAudioEngine';
-import { AppRoomEnhancementsHost } from './components/AppRoomEnhancementsHost';
+const AppRoomEnhancementsHost = lazyWithRetry(() => import('./components/AppRoomEnhancementsHost').then(m => ({ default: m.AppRoomEnhancementsHost })));
 import { AppDialogModal } from './components/AppDialogModal';
-import { AppAudioAndMediaModalsHost } from './components/AppAudioAndMediaModalsHost';
-import { AppMemberAndThemeModalsHost } from './components/AppMemberAndThemeModalsHost';
+const AppAudioAndMediaModalsHost = lazyWithRetry(() => import('./components/AppAudioAndMediaModalsHost').then(m => ({ default: m.AppAudioAndMediaModalsHost })));
+const AppMemberAndThemeModalsHost = lazyWithRetry(() => import('./components/AppMemberAndThemeModalsHost').then(m => ({ default: m.AppMemberAndThemeModalsHost })));
 import { AppDrawersHost } from './components/AppDrawersHost';
 import { DRAWER_SYNC_COOLDOWN_MS, shouldSkipDrawerSync } from './utils/drawerCachePolicy';
 import { readDrawerSnapshotCache, saveDrawerSnapshotCache } from './utils/drawerSnapshotCache';
@@ -5981,6 +5981,7 @@ export default function App() {
         </div>
       )}
 
+      <Suspense fallback={null}>
       <AppAudioAndMediaModalsHost
         ModalErrorBoundary={ModalErrorBoundary}
         socket={socket}
@@ -6036,6 +6037,7 @@ export default function App() {
         handleDownloadMedia={handleDownloadMedia}
         showToast={showToast}
       />
+      </Suspense>
 
       {/* Main Responsive Chat Shell (Adapts across Mobile, Tablet & Desktop with Locked Viewport) */}
       <div
@@ -7968,6 +7970,7 @@ export default function App() {
           </ModalErrorBoundary>
         )}
 
+        <Suspense fallback={null}>
         <AppMemberAndThemeModalsHost
           ModalErrorBoundary={ModalErrorBoundary}
           socket={socket}
@@ -8097,6 +8100,7 @@ export default function App() {
           handleExitChat={handleExitChat}
           showToast={showToast}
         />
+        </Suspense>
 
         {/* 🎵 HIDDEN DEVICE STORAGE PICKER & FLOATING SHARED MUSIC PLAYER FOR MIC HOLDERS */}
         <input
@@ -8151,6 +8155,7 @@ export default function App() {
           showToast={showToast}
         />
 
+        <Suspense fallback={null}>
         <AppRoomEnhancementsHost
           socket={socket}
           currentUser={currentUser}
@@ -8224,6 +8229,7 @@ export default function App() {
           setShowAccountSecurityModal={setShowAccountSecurityModal}
           showToast={showToast}
         />
+        </Suspense>
 
         {/* Quick Mini Profile Card Modal */}
         {miniProfileUser && (

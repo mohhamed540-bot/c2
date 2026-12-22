@@ -2087,7 +2087,7 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
           data-keeper-ignore="true"
           aria-autocomplete="none"
           role="textbox"
-          placeholder="...اكتب خاطرة أو منشوراً مع صورة"
+          placeholder="اكتب منشوراً..."
           value={wallTextInput}
           onChange={(e) => setWallTextInput(e.target.value)}
           onKeyDown={(e) => {

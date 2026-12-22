@@ -5,6 +5,7 @@ import {
   Clock,
   Edit3,
   Flame,
+  Image as ImageIcon,
   MoreVertical,
   PhoneCall,
   Play,
@@ -22,7 +23,6 @@ import {
 } from '../constants/themeStyles';
 import { VoicePlayer } from './VoiceNoteModule';
 import {
-  getCloudinaryBlurredPreviewUrl,
   getCloudinaryFullImageUrl,
   getCloudinaryVideoThumbnailUrl,
   isVideoMediaUrl,
@@ -197,14 +197,6 @@ export const PrivateMessageRow: React.FC<PrivateMessageRowProps> = React.memo(
     const bannerMaxWidth = resolveCanonicalBannerMaxWidth(safeBannerScale);
     const bannerQuality = safeBannerScale > 115 ? 'good' : 'low';
     const avatarUrlToRender = senderAvatarUrl || pm.fromAvatar || falconIcon;
-
-    const previewFallbackUrls = React.useMemo(
-      () =>
-        pm.mediaUrl
-          ? [optimizeCloudinaryImageUrl(pm.mediaUrl, { maxWidth: 200, quality: 'low' }), pm.mediaUrl]
-          : undefined,
-      [pm.mediaUrl]
-    );
 
     const hasLightWallpaper = activeWallpaper.startsWith('light-');
     const hasDarkWallpaper = Boolean(activeWallpaper && activeWallpaper !== 'default' && !hasLightWallpaper);
@@ -672,73 +664,71 @@ export const PrivateMessageRow: React.FC<PrivateMessageRowProps> = React.memo(
           {/* Media Attachment */}
           {pm.mediaUrl &&
             (() => {
-              const isVid = isVideoMediaUrl(pm.mediaUrl, pm.mediaType);
-              const videoThumb = isVid ? getCloudinaryVideoThumbnailUrl(pm.mediaUrl) : '';
-              const blurredImg = !isVid
-                ? getCloudinaryBlurredPreviewUrl(pm.mediaUrl) ||
-                  optimizeCloudinaryImageUrl(pm.mediaUrl, { maxWidth: 96, quality: 'low' }) ||
-                  pm.mediaUrl
-                : '';
+              const rawPmMediaUrl = (pm.mediaUrl || '').trim();
+              if (!rawPmMediaUrl) return null;
+              const isVid = isVideoMediaUrl(rawPmMediaUrl, pm.mediaType);
+              const videoThumb = isVid ? getCloudinaryVideoThumbnailUrl(rawPmMediaUrl) : '';
+              if (!isVid) {
+                return (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenMedia({
+                        url: getCloudinaryFullImageUrl(rawPmMediaUrl) || rawPmMediaUrl,
+                        type: 'image',
+                        title: `وسائط من @${pm.fromUsername}`,
+                      });
+                    }}
+                    className={`mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors ${
+                      hasLightPmBubble
+                        ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800'
+                        : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-amber-200'
+                    }`}
+                    title="عرض الصورة"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>عرض الصورة</span>
+                  </button>
+                );
+              }
               return (
                 <div
                   onClick={(e) => {
                     e.stopPropagation();
-                    const url = pm.mediaUrl;
-                    if (!url) return;
                     onOpenMedia({
-                      url: isVid ? normalizePlayableVideoUrl(url) : getCloudinaryFullImageUrl(url) || url,
-                      type: isVid ? 'video' : 'image',
+                      url: normalizePlayableVideoUrl(rawPmMediaUrl),
+                      type: 'video',
                       title: `وسائط من @${pm.fromUsername}`,
                     });
                   }}
                   className="mt-1 w-fit cursor-pointer relative group/media rounded-lg overflow-hidden border border-slate-400/35 max-h-36"
                   title="انقر لعرض وتكبير الوسائط"
                 >
-                  {isVid ? (
-                    <div className="relative bg-slate-950 h-28 w-44 max-w-full flex items-center justify-center overflow-hidden">
-                      {videoThumb ? (
-                        <ResilientMediaImage
-                          src={videoThumb}
-                          rawOriginalUrl={pm.mediaUrl}
-                          alt={`فيديو من ${pm.fromUsername}`}
-                          loading="lazy"
-                          decoding="async"
-                          compactFallback
-                          fallbackLabel="معاينة الفيديو غير متاحة"
-                          className="h-28 w-full object-cover opacity-80"
-                        />
-                      ) : (
-                        <div className="h-28 w-full bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950" />
-                      )}
-                      <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-1 group-hover/media:bg-black/25 transition-colors">
-                        <div className="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-white shadow-sm">
-                          <Play className="w-4 h-4 fill-white ml-0.5" />
-                        </div>
-                        <span className="px-1.5 py-0.5 rounded bg-black/70 text-[9px] text-white font-bold">
-                          تحميل وتشغيل
-                        </span>
-                      </div>
-                    </div>
-                  ) : blurredImg?.trim() ? (
-                    <div className="relative overflow-hidden rounded-lg">
+                  <div className="relative bg-slate-950 h-28 w-44 max-w-full flex items-center justify-center overflow-hidden">
+                    {videoThumb ? (
                       <ResilientMediaImage
-                        src={blurredImg.trim()}
-                        rawOriginalUrl={pm.mediaUrl}
-                        fallbackUrls={previewFallbackUrls}
-                        alt="media"
+                        src={videoThumb}
+                        rawOriginalUrl={rawPmMediaUrl}
+                        alt={`فيديو من ${pm.fromUsername}`}
                         loading="lazy"
                         decoding="async"
                         compactFallback
-                        fallbackLabel="تعذر تحميل الصورة"
-                        className="rounded-lg max-h-36 object-cover opacity-90 group-hover/media:opacity-100 transition-opacity"
+                        fallbackLabel="معاينة الفيديو غير متاحة"
+                        className="h-28 w-full object-cover opacity-80"
                       />
-                      <div className="absolute inset-0 bg-black/15 flex items-end justify-center p-1">
-                        <span className="px-1.5 py-0.5 rounded bg-black/65 text-[9px] text-white font-bold">
-                          عرض كامل
-                        </span>
+                    ) : (
+                      <div className="h-28 w-full bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950" />
+                    )}
+                    <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-1 group-hover/media:bg-black/25 transition-colors">
+                      <div className="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-white shadow-sm">
+                        <Play className="w-4 h-4 fill-white ml-0.5" />
                       </div>
+                      <span className="px-1.5 py-0.5 rounded bg-black/70 text-[9px] text-white font-bold">
+                        تحميل وتشغيل
+                      </span>
                     </div>
-                  ) : null}
+                  </div>
                 </div>
               );
             })()}

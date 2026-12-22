@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Copy,
   Edit3,
+  Image as ImageIcon,
   MessageSquare,
   Pin,
   Play,
@@ -29,7 +30,6 @@ import {
 import { VoicePlayer } from './VoiceNoteModule';
 import {
   CANONICAL_GIFT_BADGE_MAX_WIDTH,
-  getCloudinaryBlurredPreviewUrl,
   getCloudinaryFullImageUrl,
   getCloudinaryVideoThumbnailUrl,
   isVideoMediaUrl,
@@ -159,13 +159,6 @@ export const ChatRoomMessageRow: React.FC<ChatRoomMessageRowProps> = React.memo(
     const [confirmDelete, setConfirmDelete] = React.useState(false);
     const [localEditText, setLocalEditText] = React.useState<string>(editingText || msg.text || '');
     const wasEditingRef = React.useRef<boolean>(false);
-    const previewFallbackUrls = React.useMemo(
-      () =>
-        msg.mediaUrl
-          ? [optimizeCloudinaryImageUrl(msg.mediaUrl, { maxWidth: 240, quality: 'low' }), msg.mediaUrl]
-          : undefined,
-      [msg.mediaUrl]
-    );
     const safeBannerScale = Math.min(240, Math.max(60, Number(memberBannerScale) || 100));
     const safeAvatarScale = Math.min(240, Math.max(60, Number(memberAvatarScale) || 100));
     const avatarMaxWidth = resolveCanonicalAvatarMaxWidth(safeAvatarScale);
@@ -1047,56 +1040,45 @@ export const ChatRoomMessageRow: React.FC<ChatRoomMessageRowProps> = React.memo(
                     </div>
                   );
                 })() : (() => {
-                  const previewImgSrc = (
-                    getCloudinaryBlurredPreviewUrl(msg.mediaUrl) ||
-                    optimizeCloudinaryImageUrl(msg.mediaUrl, { maxWidth: 96, quality: 'low' }) ||
-                    msg.mediaUrl ||
-                    ''
-                  ).trim();
-                  if (!previewImgSrc) return null;
+                  const rawImgUrl = (msg.mediaUrl || '').trim();
+                  if (!rawImgUrl) return null;
                   return (
-                    <div
+                    <button
+                      type="button"
                       onClick={() =>
                         onOpenMedia({
-                          url: getCloudinaryFullImageUrl(msg.mediaUrl!) || msg.mediaUrl!,
+                          url: getCloudinaryFullImageUrl(rawImgUrl) || rawImgUrl,
                           type: 'image',
                           title: `صورة من @${msg.username}`
                         })
                       }
-                      className="relative cursor-pointer group rounded-xl overflow-hidden w-fit max-w-full"
-                      title="انقر لفتح الصورة كاملة الجودة"
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                        hasLightBubbleBg
+                          ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800'
+                          : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-amber-200'
+                      }`}
+                      title="عرض الصورة"
                     >
-                      <ResilientMediaImage
-                        src={previewImgSrc}
-                        rawOriginalUrl={msg.mediaUrl}
-                        fallbackUrls={previewFallbackUrls}
-                        alt="وسائط"
-                        loading="lazy"
-                        decoding="async"
-                        compactFallback
-                        fallbackLabel="تعذر تحميل الصورة"
-                        className="max-h-56 max-w-full rounded-xl border border-slate-300 object-cover shadow-sm opacity-90 group-hover:opacity-100 transition-opacity"
-                      />
-                      <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-black/70 text-[10px] text-white font-bold">
-                        🔍 اضغط لعرض الصورة كاملة
-                      </div>
-                    </div>
+                      <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span>عرض الصورة</span>
+                    </button>
                   );
                 })()}
               </div>
             )}
 
             {Array.isArray(msg.mediaAlbum) && msg.mediaAlbum.length > 0 && (
-              <div className={`mt-1.5 grid gap-1.5 max-w-sm ${msg.mediaAlbum.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              <div className="mt-1.5 flex flex-wrap gap-1.5 max-w-sm">
                 {msg.mediaAlbum.slice(0, 4).map((albumItem, idx) => {
-                  const albumUrl = typeof albumItem === 'string' ? albumItem : albumItem?.url || '';
+                  const albumUrl = (typeof albumItem === 'string' ? albumItem : albumItem?.url || '').trim();
                   if (!albumUrl) return null;
                   const isVid =
                     (typeof albumItem === 'object' && albumItem?.mediaType === 'video') ||
                     isVideoMediaUrl(albumUrl);
                   return (
-                    <div
+                    <button
                       key={`${msg.id}-alb-${idx}`}
+                      type="button"
                       onClick={() =>
                         onOpenMedia({
                           url: isVid ? normalizePlayableVideoUrl(albumUrl) : (getCloudinaryFullImageUrl(albumUrl) || albumUrl),
@@ -1104,24 +1086,27 @@ export const ChatRoomMessageRow: React.FC<ChatRoomMessageRowProps> = React.memo(
                           title: `ألبوم وسائط من @${msg.username}`
                         })
                       }
-                      className="relative aspect-square rounded-xl overflow-hidden border border-slate-300/70 bg-slate-900 cursor-pointer group"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors ${
+                        isVid
+                          ? 'bg-slate-900 hover:bg-slate-800 border-amber-500/40 text-amber-300'
+                          : hasLightBubbleBg
+                          ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800'
+                          : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-amber-200'
+                      }`}
+                      title={isVid ? 'تشغيل الفيديو' : 'عرض الصورة'}
                     >
                       {isVid ? (
-                        <div className="w-full h-full flex items-center justify-center bg-slate-950 text-white">
-                          <Play className="w-6 h-6 text-amber-400" />
-                        </div>
+                        <>
+                          <Play className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                          <span>فيديو {msg.mediaAlbum!.length > 1 ? idx + 1 : ''}</span>
+                        </>
                       ) : (
-                        <ResilientMediaImage
-                          src={optimizeCloudinaryImageUrl(albumUrl, { maxWidth: 150, quality: 'low' }) || albumUrl}
-                          rawOriginalUrl={albumUrl}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          compactFallback
-                          className="w-full h-full object-cover group-hover:scale-105 transition"
-                        />
+                        <>
+                          <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                          <span>عرض الصورة{msg.mediaAlbum!.length > 1 ? ` ${idx + 1}` : ''}</span>
+                        </>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
