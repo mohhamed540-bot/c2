@@ -55,6 +55,7 @@ export function registerSocialAndMediaSocketEvents(ctx: SocialAndMediaSocketBrid
     setAllConnectedUsers,
     setAllRegisteredMembers,
     setWallPosts,
+    setIsLoadingWallPosts,
     setUnreadWallCount,
     setPinnedTopic,
     setMonitorLogs,
@@ -102,6 +103,7 @@ export function registerSocialAndMediaSocketEvents(ctx: SocialAndMediaSocketBrid
     const wallLimit = Math.max(1, messageRetentionLimitsRef.current?.wallMaxPosts || 100);
     const safePosts = rawPosts.slice(0, wallLimit);
     setWallPosts(safePosts);
+    setIsLoadingWallPosts?.(false);
     if (version) {
       clientWallVersionRef.current = version;
     }
@@ -132,6 +134,7 @@ export function registerSocialAndMediaSocketEvents(ctx: SocialAndMediaSocketBrid
       deletedIds?: string[];
     }) => {
       if (!payload) return;
+      setIsLoadingWallPosts?.(false);
       if (payload.version) {
         clientWallVersionRef.current = payload.version;
         saveDeltaCachePatch({ versions: { wall: payload.version } });

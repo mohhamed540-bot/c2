@@ -144,6 +144,7 @@ interface LoginMemberListSectionProps {
   isLoadingRegisteredMembers: boolean;
   recentLogins: RecentLoginEntry[];
   loginBannerReady: boolean;
+  isConnected?: boolean;
   canViewerSeeUser: (user: User) => boolean;
   getUserAvatar: (username?: string, fallbackUrl?: string) => string;
   getUserBanner: (username?: string, fallbackUrl?: string) => string | undefined;
@@ -165,6 +166,7 @@ const LoginMemberListSection: React.FC<LoginMemberListSectionProps> = memo(
     isLoadingRegisteredMembers,
     recentLogins,
     loginBannerReady,
+    isConnected = true,
     canViewerSeeUser,
     getUserAvatar,
     getUserBanner,
@@ -274,7 +276,9 @@ const LoginMemberListSection: React.FC<LoginMemberListSectionProps> = memo(
         if (displayOnlineUsers.length === 0) {
           return (
             <div className="p-8 text-center text-slate-400 text-xs font-bold">
-              لا يوجد متواجدون حالياً .. كن أول من يدخل! 🦅
+              {isConnected
+                ? 'لا يوجد متواجدون حالياً .. كن أول من يدخل! 🦅'
+                : 'جاري الاتصال وتحديث قائمة المتصلين...'}
             </div>
           );
         }
@@ -632,7 +636,9 @@ const LoginMemberListSection: React.FC<LoginMemberListSectionProps> = memo(
             >
               <Users className="w-3.5 h-3.5" />
               <span>المتصلون</span>
-              <span className="bg-black/30 px-1.5 py-0.2 rounded-full text-[10px]">{onlineCount}</span>
+              <span className="bg-black/30 px-1.5 py-0.2 rounded-full text-[10px]">
+                {!isConnected && onlineCount === 0 && allConnectedUsers.length === 0 ? '...' : onlineCount}
+              </span>
             </button>
 
             <button
@@ -866,7 +872,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = memo(({
                 {/* Top floating meta over banner */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-black/65 border border-amber-400/40 text-amber-200 font-mono shadow-sm">
-                    {onlineCount} متصل
+                    {!isConnected && onlineCount === 0 && allConnectedUsers.length === 0 ? '...' : onlineCount} متصل
                   </span>
                   <span className="text-[10px] text-amber-100/90 font-mono drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                     hassan-pro.com
@@ -1154,6 +1160,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = memo(({
           isLoadingRegisteredMembers={isLoadingRegisteredMembers}
           recentLogins={recentLogins}
           loginBannerReady={loginBannerReady}
+          isConnected={isConnected}
           canViewerSeeUser={canViewerSeeUser}
           getUserAvatar={getUserAvatar}
           getUserBanner={getUserBanner}

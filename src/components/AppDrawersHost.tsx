@@ -10,6 +10,7 @@ import React, {
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   DRAWER_IDLE_PREFETCH_DELAY_MS,
+  DRAWER_SKELETON_DELAY_MS,
   isKeepAliveDrawer,
   type KeepAliveDrawerKey
 } from '../utils/drawerCachePolicy';
@@ -66,6 +67,16 @@ const DrawerLoadingSkeleton: React.FC<{
   variant: Exclude<AppActiveDrawer, 'none'>;
   isLightTheme?: boolean;
 }> = ({ variant, isLightTheme = true }) => {
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowSkeleton(true), DRAWER_SKELETON_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!showSkeleton) {
+    return null;
+  }
+
   const isProfile = variant === 'profile';
   const rowsCount = variant === 'wall' ? 3 : variant === 'settings' ? 5 : 6;
   const labels: Record<Exclude<AppActiveDrawer, 'none'>, string> = {

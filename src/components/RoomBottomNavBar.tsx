@@ -2,6 +2,13 @@ import React, { useMemo } from 'react';
 import { Hash, MessageCircle, Settings, Users } from 'lucide-react';
 import type { ThemeFullStyle } from '../constants/themeStyles';
 import type { User } from '../types/chat';
+import {
+  loadPmDrawer,
+  loadRoomsDrawer,
+  loadSettingsDrawer,
+  loadUsersDrawer,
+  loadWallDrawer
+} from '../utils/drawerChunkLoaders';
 
 export type ChatDrawerId = 'none' | 'users' | 'rooms' | 'pm' | 'wall' | 'settings' | 'profile';
 
@@ -78,6 +85,12 @@ export const RoomBottomNavBar = React.memo(function RoomBottomNavBar({
     >
       <button
         type="button"
+        onPointerDown={() => {
+          void loadSettingsDrawer().catch(() => {});
+        }}
+        onTouchStart={() => {
+          void loadSettingsDrawer().catch(() => {});
+        }}
         onClick={() => setActiveDrawer(activeDrawer === 'settings' ? 'none' : 'settings')}
         className={`h-[24px] min-h-0 px-0.5 sm:px-1.5 py-0 rounded-md flex flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap overflow-visible transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
           activeDrawer === 'settings' ? activeFrameClass : inactiveFrameClass
@@ -89,6 +102,12 @@ export const RoomBottomNavBar = React.memo(function RoomBottomNavBar({
 
       <button
         type="button"
+        onPointerDown={() => {
+          void loadWallDrawer().catch(() => {});
+        }}
+        onTouchStart={() => {
+          void loadWallDrawer().catch(() => {});
+        }}
         onClick={() => {
           const next = activeDrawer === 'wall' ? 'none' : 'wall';
           setActiveDrawer(next);
@@ -130,6 +149,12 @@ export const RoomBottomNavBar = React.memo(function RoomBottomNavBar({
 
       <button
         type="button"
+        onPointerDown={() => {
+          void loadRoomsDrawer().catch(() => {});
+        }}
+        onTouchStart={() => {
+          void loadRoomsDrawer().catch(() => {});
+        }}
         onClick={() => setActiveDrawer(activeDrawer === 'rooms' ? 'none' : 'rooms')}
         className={`h-[24px] min-h-0 px-0.5 sm:px-1.5 py-0 rounded-md flex flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap overflow-visible transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
           activeDrawer === 'rooms' ? activeFrameClass : inactiveFrameClass
@@ -141,6 +166,12 @@ export const RoomBottomNavBar = React.memo(function RoomBottomNavBar({
 
       <button
         type="button"
+        onPointerDown={() => {
+          void loadPmDrawer().catch(() => {});
+        }}
+        onTouchStart={() => {
+          void loadPmDrawer().catch(() => {});
+        }}
         onClick={() => {
           if (activeDrawer === 'pm') {
             setActiveDrawer('none');
@@ -186,6 +217,12 @@ export const RoomBottomNavBar = React.memo(function RoomBottomNavBar({
 
       <button
         type="button"
+        onPointerDown={() => {
+          void loadUsersDrawer().catch(() => {});
+        }}
+        onTouchStart={() => {
+          void loadUsersDrawer().catch(() => {});
+        }}
         onClick={() => setActiveDrawer(activeDrawer === 'users' ? 'none' : 'users')}
         className={`h-[24px] min-h-0 px-0.5 sm:px-1.5 py-0 rounded-md flex flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap overflow-visible transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
           activeDrawer === 'users' ? activeFrameClass : inactiveFrameClass

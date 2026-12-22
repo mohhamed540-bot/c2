@@ -152,7 +152,26 @@ test('AppDrawersHost, LoginScreen, SettingsDrawer, drawers, images, and App.tsx 
   const imgSrc = fs.readFileSync(path.join(root, 'src/components/ResilientMediaImage.tsx'), 'utf8');
   assert.match(imgSrc, /bg-slate-100\/80/);
 
+  assert.match(hostSrc, /DRAWER_SKELETON_DELAY_MS/);
+  assert.match(hostSrc, /if \(!showSkeleton\)/);
+
+  const navSrc = fs.readFileSync(path.join(root, 'src/components/RoomBottomNavBar.tsx'), 'utf8');
+  assert.match(navSrc, /loadSettingsDrawer\(\)/);
+  assert.match(navSrc, /loadWallDrawer\(\)/);
+  assert.match(navSrc, /loadRoomsDrawer\(\)/);
+  assert.match(navSrc, /loadPmDrawer\(\)/);
+  assert.match(navSrc, /loadUsersDrawer\(\)/);
+  assert.match(navSrc, /onPointerDown/);
+
+  assert.match(wallSrc, /isLoadingWallPosts/);
+  assert.match(wallSrc, /جاري تحميل المنشورات\.\.\./);
+
+  assert.match(loginSrc, /جاري الاتصال وتحديث قائمة المتصلين\.\.\./);
+  assert.match(loginSrc, /!isConnected && onlineCount === 0 && allConnectedUsers\.length === 0/);
+
   const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
+  assert.match(appSrc, /const \[onlineCount, setOnlineCount\] = useState\(0\)/);
+  assert.match(appSrc, /isLoadingWallPosts/);
   assert.match(appSrc, /isLightTheme=\{isLightTheme\}/);
   assert.match(appSrc, /shouldSkipDrawerSync/);
   assert.match(appSrc, /if \(!hasRegMembersLoadedRef\.current\)\s*\{\s*setIsLoadingRegisteredMembers\(true\)/);

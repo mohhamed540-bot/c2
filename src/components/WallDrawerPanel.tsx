@@ -160,6 +160,7 @@ export interface WallDrawerPanelProps {
   wallCommentInputRef: React.RefObject<HTMLTextAreaElement | null>;
   handleAddWallComment: (postId: string, text: string) => void;
   hasMoreWallPosts: boolean;
+  isLoadingWallPosts?: boolean;
   loadingMoreWallPosts: boolean;
   setLoadingMoreWallPosts: (loading: boolean) => void;
   wallLoadMoreSentinelRef: React.RefObject<HTMLDivElement | null>;
@@ -1249,6 +1250,7 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
   wallCommentInputRef,
   handleAddWallComment,
   hasMoreWallPosts,
+  isLoadingWallPosts = false,
   loadingMoreWallPosts,
   setLoadingMoreWallPosts,
   wallLoadMoreSentinelRef,
@@ -1679,7 +1681,7 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
         >
           <span>المنشورات</span>
           <span className="text-[9.5px] px-1.5 py-0.2 rounded-full bg-black/25">
-            {postsTabCount}
+            {isLoadingWallPosts && wallPosts.length === 0 ? '...' : postsTabCount}
           </span>
         </button>
         <button
@@ -1695,7 +1697,7 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
         >
           <span>الدردشة السريعة</span>
           <span className="text-[9.5px] px-1.5 py-0.2 rounded-full bg-black/25">
-            {quickTabCount}
+            {isLoadingWallPosts && wallPosts.length === 0 ? '...' : quickTabCount}
           </span>
         </button>
       </div>
@@ -1822,9 +1824,12 @@ export const WallDrawerPanel: React.FC<WallDrawerPanelProps> = ({
         };
 
         if (filteredPosts.length === 0) {
-          if (loadingMoreWallPosts) {
+          if (loadingMoreWallPosts || (isLoadingWallPosts && wallFilter === 'all' && !wallTagFilter.trim())) {
             return (
               <div className="flex-1 min-h-0 overflow-y-auto modal-scroll-container overscroll-contain p-2 space-y-2">
+                <div className={`text-[11px] font-bold text-center py-2 ${isLightTheme ? 'text-slate-600' : 'text-slate-300'}`}>
+                  جاري تحميل المنشورات...
+                </div>
                 {[0, 1, 2].map((sk) => (
                   <div
                     key={sk}

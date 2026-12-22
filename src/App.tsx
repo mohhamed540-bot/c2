@@ -916,7 +916,7 @@ export default function App() {
     return resolved ? setServerChatQualitySettings(resolved) : { ...DEFAULT_CHAT_QUALITY_SETTINGS };
   });
 
-  const [onlineCount, setOnlineCount] = useState(1);
+  const [onlineCount, setOnlineCount] = useState(0);
   const [roomsList, setRoomsList] = useState<ChatRoom[]>(
     () => readDeltaCache().data.rooms || []
   );
@@ -1094,7 +1094,7 @@ export default function App() {
         membersVersion: regMembersVersionRef.current,
         wallVersion: clientWallVersionRef.current
       });
-    }, 1200);
+    }, 350);
     return () => window.clearTimeout(timer);
   }, [currentUser, allRegisteredMembers, wallPosts]);
   const [wallTab, setWallTab] = useState<'posts' | 'quick'>('posts');
@@ -2054,6 +2054,7 @@ export default function App() {
   const [wallTagFilter, setWallTagFilter] = useState('');
   const [bookmarkedWallIds, setBookmarkedWallIds] = useState<string[]>([]);
   const [hasMoreWallPosts, setHasMoreWallPosts] = useState(true);
+  const [isLoadingWallPosts, setIsLoadingWallPosts] = useState(false);
   const [loadingMoreWallPosts, setLoadingMoreWallPosts] = useState(false);
   const [profileHighlightsMap, setProfileHighlightsMap] = useState<Record<string, StoryHighlightItem[]>>({});
   const [myArchivedStories, setMyArchivedStories] = useState<Array<{
@@ -3434,7 +3435,18 @@ export default function App() {
     ) {
       return;
     }
+    let cancelled = false;
     lastWallSyncAtRef.current = now;
+    if (wallPostsRef.current.length === 0) {
+      queueMicrotask(() => {
+        if (!cancelled && wallPostsRef.current.length === 0) {
+          setIsLoadingWallPosts(true);
+        }
+      });
+    }
+    const safetyTimer = window.setTimeout(() => {
+      setIsLoadingWallPosts(false);
+    }, 6000);
     const latestUpdatedAt = wallPostsRef.current.reduce(
       (max, p) => Math.max(max, p.updatedAt || p.timestamp || 0),
       0
@@ -3444,6 +3456,10 @@ export default function App() {
       since: latestUpdatedAt > 0 ? latestUpdatedAt : undefined,
       knownIds: wallPostsRef.current.map((p) => p.id)
     });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(safetyTimer);
+    };
   }, [activeDrawer, socket, isConnected, wallFilter, wallTagFilter]);
 
   useEffect(() => {
@@ -3607,6 +3623,7 @@ export default function App() {
       setProfileHighlightsMap,
       setMyArchivedStories,
       setBookmarkedWallIds,
+      setIsLoadingWallPosts,
       setLoadingMoreWallPosts,
       setHasMoreWallPosts,
       setTypingUsers,
@@ -7235,6 +7252,7 @@ export default function App() {
                   wallCommentInputRef,
                   handleAddWallComment,
                   hasMoreWallPosts,
+                  isLoadingWallPosts,
                   loadingMoreWallPosts,
                   setLoadingMoreWallPosts,
                   wallLoadMoreSentinelRef,

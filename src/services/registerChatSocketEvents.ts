@@ -353,6 +353,7 @@ export interface RegisterChatSocketEventsParams {
     >
   >;
   setBookmarkedWallIds: React.Dispatch<React.SetStateAction<string[]>>;
+  setIsLoadingWallPosts?: React.Dispatch<React.SetStateAction<boolean>>;
   setLoadingMoreWallPosts: React.Dispatch<React.SetStateAction<boolean>>;
   setHasMoreWallPosts: React.Dispatch<React.SetStateAction<boolean>>;
   setTypingUsers: React.Dispatch<React.SetStateAction<TypingUser[]>>;
