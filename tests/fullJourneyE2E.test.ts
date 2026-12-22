@@ -514,7 +514,7 @@ test('Full End-to-End User & Admin Journey Verification', { timeout: 180000 }, a
 
     // C) Wall Drawer: create post, comment, like, bookmark, switch filter tabs
     await safeClick(pageA.locator('nav[aria-label="التنقل السفلي"] button:has-text("الحائط")'));
-    const wallTextarea = pageA.locator('textarea[placeholder*="اكتب خاطرة أو منشوراً"]').first();
+    const wallTextarea = pageA.locator('#chat_wall_post_freeform');
     await wallTextarea.waitFor({ state: 'visible', timeout: 10000 });
     await wallTextarea.fill('منشور حائط E2E حقيقي 🦅');
     await wallTextarea.press('Enter');

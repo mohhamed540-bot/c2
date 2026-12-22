@@ -202,4 +202,36 @@ test('drawerSnapshotCache persists version tags only for full untruncated snapsh
   const truncatedRestored = readDrawerSnapshotCache();
   assert.equal(truncatedRestored.membersVersion, undefined);
   assert.equal(truncatedRestored.wallVersion, undefined);
+
+  // Lossy entries (stripped backgrounds, frames, likes, comments, or long text) must omit version tags
+  assert.equal(
+    saveDrawerSnapshotCache({
+      members: [{ ...smallMembers[0], memberBg: 'https://res.cloudinary.com/demo/bg.webp', likes: 5 }],
+      wallPosts: [{ ...smallWall[0], likedUsers: ['m_0'], comments: [{ id: 'c1', username: 'm_0', text: 'hi', time: 'now' }] }],
+      membersVersion: 'mem-lossy:pub',
+      wallVersion: 'wall-lossy'
+    }),
+    true
+  );
+  const lossyRestored = readDrawerSnapshotCache();
+  assert.equal(lossyRestored.membersVersion, undefined);
+  assert.equal(lossyRestored.wallVersion, undefined);
+  assert.equal(lossyRestored.members.length, 1, 'Preview snapshot is still returned immediately');
+  assert.equal(lossyRestored.wallPosts.length, 1, 'Preview snapshot is still returned immediately');
+
+  // Legacy entries lacking membersComplete / wallComplete must not emit version tags
+  const rawLegacy = JSON.stringify({
+    members: smallMembers,
+    wallPosts: smallWall,
+    membersVersion: 'legacy-m',
+    wallVersion: 'legacy-w',
+    savedAt: Date.now()
+  });
+  (globalThis as unknown as { window: { localStorage: Storage } }).window.localStorage.setItem(
+    APP_LOCAL_KEYS.DRAWER_SNAPSHOT_CACHE,
+    rawLegacy
+  );
+  const legacyRestored = readDrawerSnapshotCache();
+  assert.equal(legacyRestored.membersVersion, undefined);
+  assert.equal(legacyRestored.wallVersion, undefined);
 });

@@ -18,6 +18,8 @@ export interface DrawerSnapshotCacheData {
   wallPosts: WallPost[];
   membersVersion?: string;
   wallVersion?: string;
+  membersComplete?: boolean;
+  wallComplete?: boolean;
   savedAt: number;
 }
 
@@ -37,6 +39,47 @@ function sanitizeSafeUrl(url?: string): string | undefined {
     return trimmed;
   }
   return undefined;
+}
+
+function isMemberSnapshotLossless(m: RegisteredMemberSummary): boolean {
+  if (!m || typeof m.username !== 'string' || !m.username.trim()) return false;
+  if (m.displayName && m.displayName.length > 60) return false;
+  if (typeof m.flag === 'string' && m.flag.length > 12) return false;
+  if (typeof m.statusQuote === 'string' && m.statusQuote.length > MAX_QUOTE_LENGTH) return false;
+  if (m.statusColor && m.statusColor.length > 32) return false;
+  if (m.nameColor && m.nameColor.length > 32) return false;
+  if (m.nameGradient && m.nameGradient.length > 120) return false;
+  if (m.currentRoom && m.currentRoom.length > 60) return false;
+  if (m.avatarUrl && sanitizeSafeUrl(m.avatarUrl) !== m.avatarUrl.trim()) return false;
+  if (m.nameBannerUrl && sanitizeSafeUrl(m.nameBannerUrl) !== m.nameBannerUrl.trim()) return false;
+  if (m.memberBg || m.profileBg || typeof m.memberBgAspect === 'number') return false;
+  if (m.avatarFrame) return false;
+  if (Array.isArray(m.giftBadges) && m.giftBadges.length > 0) return false;
+  if (typeof m.likes === 'number' && m.likes > 0) return false;
+  if (typeof m.points === 'number' && m.points > 0) return false;
+  return true;
+}
+
+function isWallPostSnapshotLossless(p: WallPost): boolean {
+  if (!p || typeof p.id !== 'string' || !p.id || typeof p.username !== 'string' || !p.username.trim()) {
+    return false;
+  }
+  if (typeof p.text === 'string' && p.text.length > MAX_POST_TEXT_LENGTH) return false;
+  if (typeof p.time === 'string' && p.time.length > 40) return false;
+  if (p.displayName && p.displayName.length > 60) return false;
+  if (p.nameColor && p.nameColor.length > 32) return false;
+  if (p.textColor && p.textColor.length > 32) return false;
+  if (p.nameGradient && p.nameGradient.length > 120) return false;
+  if (p.flag && p.flag.length > 12) return false;
+  if (Array.isArray(p.comments) && p.comments.length > 0) return false;
+  if (Array.isArray(p.likedUsers) && p.likedUsers.length > 0) return false;
+  const rawAvatar = p.avatarUrl || p.userAvatar;
+  if (rawAvatar && sanitizeSafeUrl(rawAvatar) !== rawAvatar.trim()) return false;
+  if (p.nameBannerUrl && sanitizeSafeUrl(p.nameBannerUrl) !== p.nameBannerUrl.trim()) return false;
+  if (p.mediaUrl) {
+    if (!p.mediaType || sanitizeSafeUrl(p.mediaUrl) !== p.mediaUrl.trim()) return false;
+  }
+  return true;
 }
 
 export function compactMembersForSnapshot(
@@ -137,11 +180,21 @@ export function serializeDrawerSnapshot(input: {
 
   const safeMembersVersion = sanitizeVersionTag(input.membersVersion);
   const safeWallVersion = sanitizeVersionTag(input.wallVersion);
-  if (safeMembersVersion && rawMembersCount > 0 && payload.members.length === rawMembersCount) {
+  const membersAllLossless =
+    rawMembersCount > 0 &&
+    payload.members.length === rawMembersCount &&
+    input.members.every(isMemberSnapshotLossless);
+  const wallAllLossless =
+    rawWallCount > 0 &&
+    payload.wallPosts.length === rawWallCount &&
+    input.wallPosts.every(isWallPostSnapshotLossless);
+  if (safeMembersVersion && membersAllLossless) {
     payload.membersVersion = safeMembersVersion;
+    payload.membersComplete = true;
   }
-  if (safeWallVersion && rawWallCount > 0 && payload.wallPosts.length === rawWallCount) {
+  if (safeWallVersion && wallAllLossless) {
     payload.wallVersion = safeWallVersion;
+    payload.wallComplete = true;
   }
 
   if (payload.members.length === 0 && payload.wallPosts.length === 0) {
@@ -152,11 +205,13 @@ export function serializeDrawerSnapshot(input: {
   while (json.length > DRAWER_SNAPSHOT_MAX_BYTES && payload.wallPosts.length > 0) {
     payload.wallPosts.pop();
     delete payload.wallVersion;
+    delete payload.wallComplete;
     json = JSON.stringify(payload);
   }
   while (json.length > DRAWER_SNAPSHOT_MAX_BYTES && payload.members.length > 0) {
     payload.members.pop();
     delete payload.membersVersion;
+    delete payload.membersComplete;
     json = JSON.stringify(payload);
   }
   if (json.length > DRAWER_SNAPSHOT_MAX_BYTES) {
@@ -186,13 +241,15 @@ export function readDrawerSnapshotCache(): DrawerSnapshotCacheData {
     if (!parsed || typeof parsed !== 'object') return empty;
     const members = compactMembersForSnapshot(Array.isArray(parsed.members) ? parsed.members : []);
     const wallPosts = compactWallPostsForSnapshot(Array.isArray(parsed.wallPosts) ? parsed.wallPosts : []);
-    const membersVersion = members.length > 0 ? sanitizeVersionTag(parsed.membersVersion) : undefined;
-    const wallVersion = wallPosts.length > 0 ? sanitizeVersionTag(parsed.wallVersion) : undefined;
+    const membersVersion =
+      parsed.membersComplete === true && members.length > 0 ? sanitizeVersionTag(parsed.membersVersion) : undefined;
+    const wallVersion =
+      parsed.wallComplete === true && wallPosts.length > 0 ? sanitizeVersionTag(parsed.wallVersion) : undefined;
     return {
       members,
       wallPosts,
-      ...(membersVersion ? { membersVersion } : {}),
-      ...(wallVersion ? { wallVersion } : {}),
+      ...(membersVersion ? { membersVersion, membersComplete: true } : {}),
+      ...(wallVersion ? { wallVersion, wallComplete: true } : {}),
       savedAt: typeof parsed.savedAt === 'number' && Number.isFinite(parsed.savedAt) ? parsed.savedAt : 0
     };
   } catch {
