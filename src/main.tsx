@@ -51,7 +51,7 @@ const renderApp = () => {
 
 const hasInlineBootPayload = Boolean(readWindowBootAppearance()?.success);
 
-hydrateDeltaCacheFromIndexedDb(hasInlineBootPayload ? 120 : 100)
+hydrateDeltaCacheFromIndexedDb(400)
   .catch(() => undefined)
   .then(() => {
     if (hasInlineBootPayload) {

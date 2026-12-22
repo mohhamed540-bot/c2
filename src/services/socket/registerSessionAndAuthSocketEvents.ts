@@ -263,11 +263,7 @@ export function registerSessionAndAuthSocketEvents(
         const pendingAdminRoom =
           peekPendingAdminReturnRoom() ||
           (isRestoringAdminReturnRef.current ? loadUserPrefs().lastRoom || 'الغرفة العامة' : null);
-        const savedPrefs = loadUserPrefs();
-        const savedMemberRoom =
-          !pendingAdminRoom && savedPrefs.username ? savedPrefs.lastRoom || 'الغرفة العامة' : null;
-        const targetRestoreRoom = pendingAdminRoom || savedMemberRoom;
-        if (targetRestoreRoom) {
+        if (pendingAdminRoom) {
           if (pendingAdminRestoreAbort) {
             pendingAdminRestoreAbort.cancelled = true;
           }
@@ -278,10 +274,8 @@ export function registerSessionAndAuthSocketEvents(
             .then((authData) => {
               if (attemptToken.cancelled) return;
               if (!authData?.authenticated) {
-                if (pendingAdminRoom) {
-                  clearPendingAdminReturnRoom();
-                  setIsRestoringAdminReturn(false);
-                }
+                clearPendingAdminReturnRoom();
+                setIsRestoringAdminReturn(false);
                 return;
               }
               if (currentUserRef.current || isForcedLoggedOutRef.current) {
@@ -290,8 +284,8 @@ export function registerSessionAndAuthSocketEvents(
                 return;
               }
               const payload = {
-                username: authData.username || savedPrefs.username,
-                room: targetRestoreRoom,
+                username: authData.username || loadUserPrefs().username,
+                room: pendingAdminRoom,
                 deviceFingerprint: generateDeviceFingerprint().fingerprintId,
                 isIncognito: isIncognitoClientRef.current,
                 presenceState: 'online' as const,
@@ -302,7 +296,7 @@ export function registerSessionAndAuthSocketEvents(
               }
             })
             .catch(() => {
-              if (!attemptToken.cancelled && pendingAdminRoom) {
+              if (!attemptToken.cancelled) {
                 setIsRestoringAdminReturn(false);
               }
             });

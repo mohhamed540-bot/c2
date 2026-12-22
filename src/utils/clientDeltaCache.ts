@@ -513,47 +513,16 @@ export async function hydrateDeltaCacheFromIndexedDb(timeoutMs = 400): Promise<C
     return empty;
   }
 
-  let loaded: ClientDeltaCacheState | null;
-  let loadedFromLegacy = false;
-  try {
-    loaded = await Promise.race<ClientDeltaCacheState | null>([
-      readFromIdb(),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs))
-    ]);
-  } catch {
-    loaded = null;
-  }
-
-  // One-time migration from legacy bloated localStorage key to IndexedDB
-  if (!loaded) {
-    try {
-      const legacyRaw = localStorage.getItem(LEGACY_DELTA_CACHE_STORAGE_KEY);
-      if (legacyRaw) {
-        const parsed = JSON.parse(legacyRaw);
-        if (parsed && typeof parsed === 'object') {
-          loaded = {
-            versions: parsed.versions && typeof parsed.versions === 'object' ? parsed.versions : {},
-            data: parsed.data && typeof parsed.data === 'object' ? parsed.data : {},
-            updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now()
-          };
-          loadedFromLegacy = true;
-        }
-      }
-    } catch {}
-  }
-
-  cleanupLegacyBloatedLocalStorage();
-
-  let needsCompactionWrite = loadedFromLegacy;
-  if (loaded && typeof loaded === 'object') {
-    const rawData = loaded.data && typeof loaded.data === 'object' ? loaded.data : {};
+  const applyLoadedState = (rawLoaded: ClientDeltaCacheState, fromLegacy: boolean): ClientDeltaCacheState => {
+    let needsCompactionWrite = fromLegacy;
+    const rawData = rawLoaded.data && typeof rawLoaded.data === 'object' ? rawLoaded.data : {};
     const rawEmblems = rawData.emblemsConfig as PersistedEmblemsConfig | undefined;
     const hasLegacyBloatedIdbPayload =
       Boolean(rawData.roomStats) ||
       Boolean(rawData.recentLogins) ||
-      Boolean(loaded.versions?.roomStats) ||
-      Boolean(loaded.versions?.recentLogins) ||
-      Boolean((loaded.versions as Record<string, unknown> | undefined)?.registeredMembers) ||
+      Boolean(rawLoaded.versions?.roomStats) ||
+      Boolean(rawLoaded.versions?.recentLogins) ||
+      Boolean((rawLoaded.versions as Record<string, unknown> | undefined)?.registeredMembers) ||
       (Array.isArray(rawData.rooms) &&
         rawData.rooms.some((r) => Boolean((r as ChatRoom & { membersCount?: number }).membersCount || r.activeVoiceCount))) ||
       Boolean(
@@ -576,9 +545,9 @@ export async function hydrateDeltaCacheFromIndexedDb(timeoutMs = 400): Promise<C
     };
 
     const compacted = buildCompactStorageCopy({
-      versions: loaded.versions && typeof loaded.versions === 'object' ? loaded.versions : {},
+      versions: rawLoaded.versions && typeof rawLoaded.versions === 'object' ? rawLoaded.versions : {},
       data: rehydratedData,
-      updatedAt: typeof loaded.updatedAt === 'number' ? loaded.updatedAt : Date.now()
+      updatedAt: typeof rawLoaded.updatedAt === 'number' ? rawLoaded.updatedAt : Date.now()
     });
     if (compacted.data.globalAppearance?.activeThemeStyle) {
       registerThemeStyle(
@@ -598,9 +567,71 @@ export async function hydrateDeltaCacheFromIndexedDb(timeoutMs = 400): Promise<C
     }
 
     return inMemoryDeltaCache;
+  };
+
+  let loaded: ClientDeltaCacheState | null;
+  let loadedFromLegacy = false;
+  let timedOut = false;
+  const idbReadPromise = readFromIdb().catch(() => null);
+  try {
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    loaded = await Promise.race<ClientDeltaCacheState | null>([
+      idbReadPromise,
+      new Promise<null>((resolve) => {
+        timerId = setTimeout(() => {
+          timedOut = true;
+          resolve(null);
+        }, timeoutMs);
+      })
+    ]).finally(() => {
+      if (timerId !== null) clearTimeout(timerId);
+    });
+  } catch {
+    loaded = null;
+  }
+
+  // One-time migration from legacy bloated localStorage key to IndexedDB
+  if (!loaded && !timedOut) {
+    try {
+      const legacyRaw = localStorage.getItem(LEGACY_DELTA_CACHE_STORAGE_KEY);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw);
+        if (parsed && typeof parsed === 'object') {
+          loaded = {
+            versions: parsed.versions && typeof parsed.versions === 'object' ? parsed.versions : {},
+            data: parsed.data && typeof parsed.data === 'object' ? parsed.data : {},
+            updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now()
+          };
+          loadedFromLegacy = true;
+        }
+      }
+    } catch {}
+  }
+
+  cleanupLegacyBloatedLocalStorage();
+
+  if (loaded && typeof loaded === 'object') {
+    return applyLoadedState(loaded, loadedFromLegacy);
   }
 
   inMemoryDeltaCache = empty;
+
+  // If cold IndexedDB open exceeded timeout, still hydrate once it settles so long as no newer state arrived.
+  if (timedOut) {
+    void idbReadPromise.then((lateLoaded) => {
+      if (!lateLoaded || typeof lateLoaded !== 'object') return;
+      const cur = inMemoryDeltaCache;
+      const isStillEmpty =
+        !cur ||
+        (cur.updatedAt === 0 &&
+          Object.keys(cur.data || {}).length === 0 &&
+          Object.keys(cur.versions || {}).length === 0);
+      if (isStillEmpty) {
+        applyLoadedState(lateLoaded, false);
+      }
+    });
+  }
+
   return empty;
 }
 
